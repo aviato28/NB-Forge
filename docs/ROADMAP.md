@@ -192,7 +192,7 @@ Design decisions from sign-off (defaults taken, owner can still change):
 - [ ] Real first-page/thumbnail previews in Recent, viewer and Merge
 - [ ] Orange only for the primary action, brand mark and hero number; monochrome list icons; 3 surface levels; 2 type sizes + display
 - [ ] APK under 40 MB: arm64-only, download big fonts on demand, Play-services ML Kit models where available, trim unused PDFBox/Media3
-- [ ] Currency: open.er-api.com (main) + fawazahmed0 currency-api (backup) + ECB fallback; IndiGo-destination currency test; INR-first picker with search and recents; per-rate source/date; offline full set; licences
+- [x] Currency: open.er-api.com (main) + fawazahmed0 currency-api (backup) + ECB fallback; IndiGo-destination currency test; INR-first picker with search and recents; per-rate source/date; offline full set; licences
 
 ## R3-2 File-first + share sheet + smart search
 - [ ] Open/share/pick any file → only the actions that fit it; Browse all becomes secondary

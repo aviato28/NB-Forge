@@ -1,6 +1,8 @@
 package com.namanbansal.forge.tools.pdf
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +75,18 @@ fun PageManagerScreen(host: ToolHost, vm: PageManagerViewModel = viewModel()) {
         dialogs = { prompt?.let { PasswordDialog(it, onSubmit = vm::submitPassword, onCancel = vm::cancelPassword) } },
     ) {
         val t = thumbs
-        if (t != null) PageManagerOptions(vm, state, t, source?.protection?.note)
+        val files by vm.inputs.collectAsStateWithLifecycle()
+        if (t != null) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("Split" to "P2", "Insert" to "P6", "Rotate all" to "P4", "Print layout" to "P8").forEach { (label, code) ->
+                    com.namanbansal.forge.ui.components.OptionChip(label, false, { host.onOpenTool(code, files) })
+                }
+            }
+            PageManagerOptions(vm, state, t, source?.protection?.note)
+        }
     }
 }
 

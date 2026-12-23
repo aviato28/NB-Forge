@@ -17,12 +17,13 @@ import com.namanbansal.forge.core.SavedOutput
 import com.namanbansal.forge.core.ToolResult
 import com.namanbansal.forge.core.pdf.PasswordPrompt
 import com.namanbansal.forge.data.Settings
-import com.namanbansal.forge.tools.Category
 import com.namanbansal.forge.tools.ToolHost
 import com.namanbansal.forge.tools.ToolRegistry
 import com.namanbansal.forge.tools.pdf.RotateScreen
 import com.namanbansal.forge.tools.pdf.RotateViewModel
-import com.namanbansal.forge.ui.screens.CategoryScreen
+import com.namanbansal.forge.ui.screens.BrowseScreen
+import com.namanbansal.forge.ui.toolkit.FileActionsContent
+import androidx.compose.runtime.Composable
 import com.namanbansal.forge.ui.screens.FilesScreen
 import com.namanbansal.forge.ui.screens.HomeScreen
 import com.namanbansal.forge.ui.screens.SearchScreen
@@ -61,18 +62,28 @@ class BaseScreensScreenshotTest {
         recent("scan_rotated.pdf", "P4", 900_000, 900_000, 60 * 30),
     )
 
-    @Test fun home() = compose.shootBoth("home") {
-        HomeScreen(
-            pins = listOf("P9", "P1", "P43", "D1"), recents = recents,
-            onSearch = {}, onSettings = {}, onTool = {}, onCategory = {}, onTogglePin = {}, onReorderPins = {}, onSeeAllRecents = {}, onRemoveRecent = {},
-        )
-    }
+    @Composable private fun Home(items: List<RecentItem>) = HomeScreen(
+        recents = items, instruments = ToolRegistry.DEFAULT_INSTRUMENTS,
+        onOpenFile = {}, onSearch = {}, onSettings = {}, onTool = {}, onBrowse = {}, onSeeAll = {}, onRecent = {}, onRemoveRecent = {}, onSetInstruments = {},
+    )
+
+    @Test fun home() = compose.shootBoth("home") { Home(recents) }
+
+    @Test fun homeEmpty() = compose.shootBoth("home-empty") { Home(emptyList()) }
+
+    private fun picked(name: String, mime: String, size: Long) = PickedFile(Uri.parse("content://x/$name"), name, size, mime)
+
+    @Test fun actionsPdf() = compose.shootBoth("actions-pdf") { FileActionsContent(listOf(picked("Lease agreement.pdf", "application/pdf", 8_400_000)), onAction = {}, onOpen = {}, onShare = {}) }
+
+    @Test fun actionsPhoto() = compose.shootBoth("actions-photo") { FileActionsContent(listOf(picked("IMG_2041.jpg", "image/jpeg", 4_100_000)), onAction = {}, onOpen = {}, onShare = {}) }
+
+    @Test fun browse() = compose.shootBoth("browse") { BrowseScreen(listOf("P9", "P1"), onBack = {}, onTool = {}, onTogglePin = {}) }
 
     private fun searchShot(dark: Boolean) {
         compose.setThemed(dark) {
             SearchScreen(listOf("merge", "compress"), onBack = {}, onTool = { _, _ -> }, onSubmit = {}, onClearRecent = {}, onTogglePin = {})
         }
-        compose.onNode(hasSetTextAction()).performTextInput("rot")
+        compose.onNode(hasSetTextAction()).performTextInput("100 usd in inr")
         compose.waitForIdle()
         compose.captureShot("search-${if (dark) "dark" else "light"}")
     }
@@ -80,14 +91,10 @@ class BaseScreensScreenshotTest {
     @Test fun searchLight() = searchShot(false)
     @Test fun searchDark() = searchShot(true)
 
-    @Test fun categoryPdf() = compose.shootBoth("category-pdf") {
-        CategoryScreen(Category.PDF, pins = listOf("P9", "P1"), onBack = {}, onTool = {}, onTogglePin = {})
-    }
-
     @Test fun files() = compose.shootBoth("files") { FilesScreen(recents, onRefresh = {}, onRemove = {}) }
 
     @Test fun settings() = compose.shootBoth("settings") {
-        SettingsScreen(ForgeApp.from(app), Settings(), onLicenses = {})
+        SettingsScreen(ForgeApp.from(app), Settings(), onAbout = {})
     }
 
     @Test fun rotate() {

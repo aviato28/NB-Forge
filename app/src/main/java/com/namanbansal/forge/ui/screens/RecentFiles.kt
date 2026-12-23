@@ -36,11 +36,15 @@ import com.namanbansal.forge.core.RecentItem
 import com.namanbansal.forge.core.formatBytes
 import com.namanbansal.forge.core.relativeTime
 import com.namanbansal.forge.tools.ToolRegistry
-import com.namanbansal.forge.ui.components.IconBox
+import com.namanbansal.forge.ui.toolkit.Thumbnail
+import com.namanbansal.forge.ui.toolkit.rememberFileThumb
 import com.namanbansal.forge.ui.icons.ForgeIcons
 import com.namanbansal.forge.ui.theme.ForgeTheme
 import com.namanbansal.forge.ui.theme.ForgeType
 import com.namanbansal.forge.ui.toolkit.rememberSnack
+
+/** [RecentEntry.toolCode] of a file the user opened (as opposed to one Forge produced). */
+const val OPENED = "open"
 
 private val Danger = Color(0xFFE5484D)
 
@@ -48,20 +52,20 @@ private val Danger = Color(0xFFE5484D)
 class RecentActions(val onRename: (RecentEntry, String) -> Unit, val onDelete: (RecentEntry) -> Unit)
 
 /**
- * One row in Recent: tap opens; the menu has Share, Save as…, Open with…, Rename, Remove from list and Delete file (after a
- * confirmation). Missing files are greyed out and only offer removal.
+ * One row in Recent: tap opens; the menu has Share, Save as…, Open with…, Rename, Remove from list and Delete file (with Undo). Missing files are greyed out and only offer removal.
  */
 @Composable
-fun RecentRow(item: RecentItem, showDivider: Boolean, onRemove: () -> Unit, actions: RecentActions? = null) {
+fun RecentRow(item: RecentItem, showDivider: Boolean, onRemove: () -> Unit, actions: RecentActions? = null, onClick: (() -> Unit)? = null) {
     val c = ForgeTheme.colors
     val context = LocalContext.current
     val snack = rememberSnack()
     var menu by remember { mutableStateOf(false) }
     val e = item.entry
-    val toolLabel = ToolRegistry.get(e.toolCode)?.shortLabel ?: e.toolCode
+    val toolLabel = ToolRegistry.get(e.toolCode)?.shortLabel
+    val kind = e.kind()
+    val thumb = rememberFileThumb(if (item.exists) e.uri.toUri() else null, kind, e.afterSize)
 
     var renaming by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val saveAs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument(e.mime)) { dest ->
         if (dest != null) scope.launch {
@@ -70,7 +74,7 @@ fun RecentRow(item: RecentItem, showDivider: Boolean, onRemove: () -> Unit, acti
     }
 
     fun open() {
-        if (!item.exists) snack("This file no longer exists") else if (!FileActions.open(context, e.uri.toUri(), e.mime)) snack("No app found to open this file")
+        if (!item.exists) snack("This file no longer exists") else if (onClick != null) onClick() else if (!FileActions.open(context, e.uri.toUri(), e.mime)) snack("No app found to open this file")
     }
 
     Column(Modifier.clickable(onClick = ::open)) {
@@ -79,14 +83,15 @@ fun RecentRow(item: RecentItem, showDivider: Boolean, onRemove: () -> Unit, acti
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconBox(ForgeIcons.FileText, size = 40.dp)
+            Thumbnail(thumb, kind, 40.dp, 52.dp)
             Column(Modifier.weight(1f)) {
                 Text(e.name, style = ForgeType.Item, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val sizes = formatBytes(e.afterSize) // the before -> after story lives on the result screen; here the row must fit one line
                 Text(
-                    if (item.exists) "$toolLabel · $sizes · ${relativeTime(e.timestamp)}" else "No longer on this device · ${relativeTime(e.timestamp)}",
+                    if (item.exists) listOfNotNull(formatBytes(e.afterSize).takeIf { e.afterSize >= 0 }, thumb?.facts(kind), relativeTime(e.timestamp)).joinToString(" · ")
+                    else "No longer on this device · ${relativeTime(e.timestamp)}",
                     style = ForgeType.Small, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                if (item.exists && toolLabel != null) Text(toolLabel, style = ForgeType.Small, color = c.text2, maxLines = 1)
             }
             Box {
                 Box(
@@ -95,13 +100,13 @@ fun RecentRow(item: RecentItem, showDivider: Boolean, onRemove: () -> Unit, acti
                 ) { Icon(ForgeIcons.More, "More actions for ${e.name}", tint = c.text2, modifier = Modifier.size(20.dp)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
                     RecentMenuItems(
-                        exists = item.exists, canManage = actions != null,
+                        exists = item.exists, canManage = actions != null && e.toolCode != OPENED,
                         onShare = { menu = false; if (!FileActions.share(context, e.uri.toUri(), e.mime, e.name)) snack("No app available to share this file") },
                         onSaveAs = { menu = false; saveAs.launch(e.name) },
                         onOpenWith = { menu = false; if (!FileActions.openWith(context, e.uri.toUri(), e.mime)) snack("No app found to open this file") },
                         onRename = { menu = false; renaming = true },
                         onRemove = { menu = false; onRemove() },
-                        onDelete = { menu = false; deleting = true },
+                        onDelete = { menu = false; actions?.onDelete?.invoke(e) },
                     )
                 }
             }
@@ -109,15 +114,6 @@ fun RecentRow(item: RecentItem, showDivider: Boolean, onRemove: () -> Unit, acti
         if (showDivider) HorizontalDivider(Modifier.padding(horizontal = 12.dp), thickness = 1.dp, color = c.border)
     }
     if (renaming && actions != null) RenameDialog(e.name, onDismiss = { renaming = false }, onRename = { renaming = false; actions.onRename(e, it) })
-    if (deleting && actions != null) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { deleting = false }, containerColor = c.surface,
-            title = { Text("Delete this file?", style = ForgeType.Section, color = c.text) },
-            text = { Text("\"${e.name}\" will be deleted from your phone. This can't be undone.", style = ForgeType.Body, color = c.text2) },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { deleting = false; actions.onDelete(e) }) { Text("Delete", color = Danger) } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = false }) { Text("Cancel", color = c.text2) } },
-        )
-    }
 }
 
 @Composable
@@ -147,5 +143,5 @@ fun RecentMenuItems(exists: Boolean, canManage: Boolean, onShare: () -> Unit, on
         if (canManage) Row("Rename", ForgeIcons.Pencil, run = onRename)
     }
     Row("Remove from list", ForgeIcons.Trash, run = onRemove)
-    if (canManage && exists) Row("Delete file…", ForgeIcons.Trash, Danger, onDelete)
+    if (canManage && exists) Row("Delete file", ForgeIcons.Trash, Danger, onDelete)
 }

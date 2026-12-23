@@ -301,7 +301,7 @@ fun ErrorView(message: String, onRetry: () -> Unit, onBack: () -> Unit) {
 
 /** The one number the result screen leads with, and the line under it. */
 internal fun resultHero(r: ToolResult): Pair<String, String> {
-    if (r.outputs.size > 1) return "${r.outputs.size} files" to listOfNotNull(r.detail ?: r.headline, formatBytes(r.afterSize)).joinToString(" · ")
+    if (r.outputs.size > 1) return "${r.outputs.size} files" to r.headline
     val saved = r.savedBytes
     if (saved != null && saved > 0 && r.beforeSize > 0 && saved * 20 >= r.beforeSize) {
         return formatBytes(r.afterSize) to "was ${formatBytes(r.beforeSize)} · ${saved * 100 / r.beforeSize}% smaller"

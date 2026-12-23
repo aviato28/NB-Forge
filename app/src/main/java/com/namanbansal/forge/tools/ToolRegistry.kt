@@ -15,17 +15,32 @@ object ToolRegistry {
         "V1", "V2", "V3", "V4", "V5", "V8", "V9", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12")
 
     /**
+     * Tools folded into a deeper one (child to parent).
+     */
+    private val PARENTS: Map<String, String> = mapOf(
+        "P10" to "P9", "P11" to "P9", "P12" to "P9", "P13" to "P9", "P14" to "P9",
+        "P2" to "P3", "P4" to "P3", "P5" to "P3", "P6" to "P3", "P8" to "P3",
+        "P30" to "P29", "P20" to "P21", "P22" to "P23", "P24" to "P23", "I6" to "I5", "I11" to "I5",
+    )
+
+    /** Old entry points that now open their parent's screen (the rest keep their own screen, reached from the parent). */
+    private val ROUTED: Set<String> = setOf("P10", "P11", "P12", "P13", "P14", "P30")
+
+    /** The screen an entry point opens. */
+    fun route(code: String): String = if (code in ROUTED) PARENTS.getValue(code) else code
+
+    /**
      * Unambiguous labels for tiles and chips where [ToolDef.name] alone is not enough
      * ("Compress" exists for PDF, image and video). Tools not listed use their name.
      * A unit test guarantees every resulting label is unique.
      */
     private val SHORT_LABELS: Map<String, String> = mapOf(
         "P1" to "Merge PDF", "P2" to "Split PDF", "P4" to "Rotate PDF", "P7" to "Crop PDF", "P8" to "Booklet",
-        "P9" to "Compress PDF", "P10" to "PDF grayscale", "P11" to "Flatten PDF", "P12" to "Repair PDF",
+        "P9" to "Compress PDF", "P3" to "Pages", "I5" to "Image details", "P10" to "PDF grayscale", "P11" to "Flatten PDF", "P12" to "Repair PDF",
         "P13" to "Sanitise PDF", "P14" to "Optimise PDF", "P15" to "Edit PDF text", "P16" to "Add to PDF",
         "P17" to "Annotate PDF", "P18" to "Whiteout", "P19" to "Redact PDF", "P20" to "Watermark PDF",
-        "P21" to "Page numbers", "P22" to "PDF bookmarks", "P23" to "PDF metadata", "P24" to "PDF links",
-        "P27" to "Sign PDF", "P28" to "Digital sign", "P29" to "Protect PDF", "P30" to "Unlock PDF",
+        "P21" to "Stamp PDF", "P22" to "PDF bookmarks", "P23" to "Document info", "P24" to "PDF links",
+        "P27" to "Sign PDF", "P28" to "Digital sign", "P29" to "PDF password", "P30" to "Unlock PDF",
         "P33" to "PDF → text", "P35" to "Office → PDF", "P37" to "OCR PDF", "P38" to "PDF assets",
         "P39" to "Compare PDFs", "P40" to "PDF viewer", "P41" to "PDF batch",
         "I1" to "Resize image", "I2" to "Compress image", "I3" to "Convert image", "I4" to "Remove background",
@@ -36,7 +51,7 @@ object ToolRegistry {
 
     /** File kinds a tool can take as input (drives "Open with" and "Next" suggestions). Defaults by category. */
     private val ACCEPTS_OVERRIDES: Map<String, Set<FileKind>> = mapOf(
-        "P32" to setOf(FileKind.IMAGE), "F1" to setOf(FileKind.ARCHIVE, FileKind.PDF, FileKind.IMAGE), "P35" to emptySet(), "P43" to emptySet(),
+        "P32" to setOf(FileKind.IMAGE), "F1" to FileKind.entries.toSet(), "P35" to emptySet(), "P43" to emptySet(),
         "V5" to setOf(FileKind.VIDEO, FileKind.AUDIO),
     )
 
@@ -66,19 +81,21 @@ object ToolRegistry {
         shortLabel = SHORT_LABELS[code] ?: name,
         accepts = acceptsFor(code, category),
         status = if (code in AVAILABLE) ToolStatus.Available else ToolStatus.ComingSoon,
+        parent = PARENTS[code],
     )
 
+    /** Every built tool (anything unbuilt is hidden). */
     val all: List<ToolDef> by lazy {
         listOf(
         tool("P1", "Merge", Category.PDF, PdfGroup.ORGANISE, "Combine multiple PDFs into one, drag to set order.", listOf("combine", "join", "append"), ForgeIcons.Merge),
         tool("P2", "Split", Category.PDF, PdfGroup.ORGANISE, "By page range, every N pages, by bookmarks, or by target file size.", listOf("separate", "divide", "pages"), ForgeIcons.Split),
-        tool("P3", "Page manager", Category.PDF, PdfGroup.ORGANISE, "Thumbnail grid: reorder, delete, duplicate pages by drag & drop.", listOf("reorder", "delete pages", "organize", "arrange"), ForgeIcons.Grid),
+        tool("P3", "Pages", Category.PDF, PdfGroup.ORGANISE, "Reorder, rotate, delete, extract, insert and split pages.", listOf("page manager", "reorder", "delete pages", "organize", "arrange"), ForgeIcons.Grid),
         tool("P4", "Rotate", Category.PDF, PdfGroup.ORGANISE, "Rotate single pages or the whole document.", listOf("turn", "orientation"), ForgeIcons.Rotate),
         tool("P5", "Extract pages", Category.PDF, PdfGroup.ORGANISE, "Pull selected pages out into a new PDF.", listOf("select", "pages", "subset"), ForgeIcons.Extract),
         tool("P6", "Insert pages", Category.PDF, PdfGroup.ORGANISE, "Add blank pages or pages from another PDF anywhere.", listOf("add", "blank", "page"), ForgeIcons.Plus),
         tool("P7", "Crop / trim", Category.PDF, PdfGroup.ORGANISE, "Crop margins manually or auto-detect whitespace.", listOf("margins", "trim", "whitespace"), ForgeIcons.Crop),
         tool("P8", "N-up / booklet", Category.PDF, PdfGroup.ORGANISE, "2 or 4 pages per sheet, booklet imposition for printing.", listOf("print", "imposition", "booklet", "nup"), ForgeIcons.Layers),
-        tool("P9", "Compress", Category.PDF, PdfGroup.OPTIMISE, "Presets (screen / ebook / print) plus custom DPI and image quality.", listOf("shrink", "reduce", "size", "smaller", "optimize"), ForgeIcons.Compress),
+        tool("P9", "Compress & clean", Category.PDF, PdfGroup.OPTIMISE, "Make a PDF smaller; flatten, repair, sanitise or grayscale it.", listOf("compress", "shrink", "reduce", "size", "smaller", "optimize", "clean"), ForgeIcons.Compress),
         tool("P10", "Grayscale", Category.PDF, PdfGroup.OPTIMISE, "Convert colour PDF to black & white to save ink and size.", listOf("black and white", "greyscale", "mono", "ink"), ForgeIcons.Drop),
         tool("P11", "Flatten", Category.PDF, PdfGroup.OPTIMISE, "Bake forms, annotations and layers into the page.", listOf("forms", "annotations", "layers"), ForgeIcons.Layers),
         tool("P12", "Repair", Category.PDF, PdfGroup.OPTIMISE, "Attempt to fix corrupted or broken PDFs.", listOf("fix", "corrupt", "broken", "recover"), ForgeIcons.Shield),
@@ -90,15 +107,15 @@ object ToolRegistry {
         tool("P18", "Whiteout & replace", Category.PDF, PdfGroup.EDIT, "Cover content and type over it.", listOf("whiteout", "cover", "replace"), ForgeIcons.Eraser),
         tool("P19", "True redaction", Category.PDF, PdfGroup.EDIT, "Actually deletes content underneath; search-to-redact emails, phones, etc.", listOf("redact", "black out", "privacy", "hide"), ForgeIcons.Shield),
         tool("P20", "Watermark", Category.PDF, PdfGroup.EDIT, "Text or image, opacity, angle, tiling.", listOf("stamp", "brand", "overlay"), ForgeIcons.Drop),
-        tool("P21", "Page numbers / headers", Category.PDF, PdfGroup.EDIT, "Page numbers, headers, footers, Bates numbering.", listOf("numbering", "footer", "header", "bates"), ForgeIcons.Hash),
+        tool("P21", "Stamp", Category.PDF, PdfGroup.EDIT, "Watermark, page numbers, headers, footers and Bates numbers.", listOf("page numbers", "numbering", "footer", "header", "bates", "watermark"), ForgeIcons.Hash),
         tool("P22", "Bookmarks", Category.PDF, PdfGroup.EDIT, "Create and edit the outline / table of contents.", listOf("outline", "toc", "contents"), ForgeIcons.Bookmark),
-        tool("P23", "Metadata", Category.PDF, PdfGroup.EDIT, "Edit title, author, subject, keywords.", listOf("properties", "title", "author"), ForgeIcons.Info),
+        tool("P23", "Document info", Category.PDF, PdfGroup.EDIT, "Title, author, bookmarks, links and security.", listOf("metadata", "properties", "title", "author"), ForgeIcons.Info),
         tool("P24", "Hyperlinks", Category.PDF, PdfGroup.EDIT, "Add, edit and remove links.", listOf("links", "url"), ForgeIcons.Link),
         tool("P25", "Fill forms", Category.PDF, PdfGroup.FORMS, "Fill existing form fields.", listOf("form", "fields", "fill in"), ForgeIcons.FileText),
         tool("P26", "Create forms", Category.PDF, PdfGroup.FORMS, "Add text fields, checkboxes, dropdowns, signature boxes.", listOf("form builder", "fields", "checkbox"), ForgeIcons.Plus),
         tool("P27", "Sign", Category.PDF, PdfGroup.FORMS, "Draw, type or upload a signature; saved signature library.", listOf("signature", "esign", "sign document"), ForgeIcons.Pen),
         tool("P28", "Digital signatures", Category.PDF, PdfGroup.FORMS, "Certificate-based signing and signature verification.", listOf("certificate", "verify", "pki"), ForgeIcons.Shield),
-        tool("P29", "Protect", Category.PDF, PdfGroup.SECURITY, "Password + permissions (no print, no copy, etc.).", listOf("password", "encrypt", "lock", "secure"), ForgeIcons.Lock),
+        tool("P29", "Password", Category.PDF, PdfGroup.SECURITY, "Add a password to a PDF, or remove one you know.", listOf("protect", "encrypt", "lock", "secure", "unlock"), ForgeIcons.Lock),
         tool("P30", "Unlock", Category.PDF, PdfGroup.SECURITY, "Remove password when you know it.", listOf("decrypt", "remove password", "unlock"), ForgeIcons.Unlock),
         tool("P31", "PDF → images", Category.PDF, PdfGroup.CONVERT, "PNG / JPG / WebP per page at chosen DPI.", listOf("pdf to image", "png", "jpg", "webp", "export"), ForgeIcons.Image),
         tool("P32", "Images → PDF", Category.PDF, PdfGroup.CONVERT, "Photos/scans into a PDF, page size and margins.", listOf("image to pdf", "photos", "jpg to pdf"), ForgeIcons.FileText),
@@ -117,7 +134,7 @@ object ToolRegistry {
         tool("I2", "Compress", Category.IMAGE, Category.IMAGE.title, "Shrink file size with quality slider and preview.", listOf("shrink", "reduce", "jpg", "smaller"), ForgeIcons.Compress),
         tool("I3", "Convert", Category.IMAGE, Category.IMAGE.title, "HEIC, WebP, AVIF, PNG, JPG, SVG, ICO.", listOf("heic", "webp", "avif", "png", "jpg", "format"), ForgeIcons.Swap),
         tool("I4", "Background remover", Category.IMAGE, Category.IMAGE.title, "On-device AI cut-out.", listOf("remove background", "cutout", "transparent"), ForgeIcons.Wand),
-        tool("I5", "Strip EXIF", Category.IMAGE, Category.IMAGE.title, "Remove location and camera data.", listOf("exif", "metadata", "gps", "location", "privacy"), ForgeIcons.Eraser),
+        tool("I5", "Image details", Category.IMAGE, Category.IMAGE.title, "Strip location and camera data, pick colours, or turn it into Base64.", listOf("strip exif", "exif", "metadata", "gps", "location", "privacy"), ForgeIcons.Info),
         tool("I6", "Colour picker / palette", Category.IMAGE, Category.IMAGE.title, "Pick colours, extract palette from image.", listOf("color", "colour", "palette", "hex"), ForgeIcons.Palette),
         tool("I7", "Upscale", Category.IMAGE, Category.IMAGE.title, "AI enlarge without blur.", listOf("enlarge", "ai", "super resolution"), ForgeIcons.Sparkle),
         tool("I9", "Collage", Category.IMAGE, Category.IMAGE.title, "Grid layouts from multiple images.", listOf("grid", "layout", "combine photos"), ForgeIcons.Grid),
@@ -154,16 +171,17 @@ object ToolRegistry {
         tool("U11", "BMI / health calcs", Category.UTILITIES, Category.UTILITIES.title, "BMI, BMR, calories.", listOf("bmi", "bmr", "calories", "health"), ForgeIcons.Heart),
         tool("U12", "QR generator", Category.UTILITIES, Category.UTILITIES.title, "URL, Wi-Fi, contact, text QR codes.", listOf("qr code", "generate", "wifi"), ForgeIcons.Qr),
         tool("F1", "Zip / unzip", Category.FILES, Category.FILES.title, "Create and extract archives.", listOf("zip", "unzip", "archive", "compress files"), ForgeIcons.Archive),
-        )
+        ).filter { it.status == ToolStatus.Available }
     }
 
     private val byCode: Map<String, ToolDef> by lazy { all.associateBy { it.code } }
 
     fun get(code: String): ToolDef? = byCode[code]
 
-    fun inCategory(category: Category): List<ToolDef> = all.filter { it.category == category }
+    /** The tools listed on their own (absorbed ones are reached through their parent or search). */
+    val surfaced: List<ToolDef> get() = all.filter { it.parent == null }
 
-    fun count(category: Category): Int = all.count { it.category == category }
+    fun inCategory(category: Category): List<ToolDef> = surfaced.filter { it.category == category }
 
     /** Tools of a category grouped into sections, in display order. */
     fun grouped(category: Category): List<Pair<String, List<ToolDef>>> {
@@ -172,8 +190,13 @@ object ToolRegistry {
         return order.mapNotNull { g -> tools.filter { it.group == g }.takeIf { it.isNotEmpty() }?.let { g to it } }
     }
 
-    /** Merge, Split, Viewer, Page manager: the tools that exist and are used most. */
-    val DEFAULT_PINS = listOf("P1", "P2", "P40", "P3")
+    /** Merge, Compress, Viewer, Pages: the tools used most. */
+    val DEFAULT_PINS = listOf("P1", "P9", "P40", "P3")
+
+    /** The four instruments on Home until the user swaps them. */
+    val DEFAULT_INSTRUMENTS = listOf("D1", "D6", "D8", "U2")
+
+    fun isInstrument(code: String): Boolean = get(code)?.let { it.category == Category.DEVICE || it.category == Category.UTILITIES } == true
 
     /** The defaults of releases before the visual page tools; users still on exactly these are moved to [DEFAULT_PINS]. */
     val LEGACY_DEFAULT_PINS = listOf("P9", "P1", "P43", "D1")

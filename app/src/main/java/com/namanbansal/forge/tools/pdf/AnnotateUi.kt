@@ -1,6 +1,7 @@
 package com.namanbansal.forge.tools.pdf
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -316,7 +317,7 @@ fun SaveButton(dirty: Boolean, saving: Boolean, onClick: () -> Unit) {
 @Composable
 fun MoreToolsContent(tools: List<com.namanbansal.forge.tools.ToolDef>, onPick: (String) -> Unit) {
     val c = ForgeTheme.colors
-    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp).semantics { contentDescription = "More tools" }) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 12.dp).semantics { contentDescription = "More tools" }) {
         Text("Open this PDF in…", style = ForgeType.Title, color = c.text, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         tools.forEach { t ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onPick(t.code) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -331,6 +332,7 @@ fun MoreToolsContent(tools: List<com.namanbansal.forge.tools.ToolDef>, onPick: (
 @Composable
 fun MoreToolsSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val c = ForgeTheme.colors
-    val tools = remember { com.namanbansal.forge.tools.ToolRegistry.availableFor(setOf(com.namanbansal.forge.core.FileKind.PDF)).filter { it.code != "P40" && it.code != "P17" && it.code != "P3" } }
+    // Fill and sign, Edit, Annotate and Pages already have their own buttons on the mode bar.
+    val tools = remember { listOf("P9", "P29", "P21", "P23", "P7", "P8", "P1", "P31").mapNotNull { com.namanbansal.forge.tools.ToolRegistry.get(it) } }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface) { MoreToolsContent(tools, onPick) }
 }

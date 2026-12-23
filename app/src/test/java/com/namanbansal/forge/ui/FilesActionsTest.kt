@@ -32,7 +32,7 @@ import com.namanbansal.forge.tools.pdf.PageManagerViewModel
 import com.namanbansal.forge.ui.screens.RecentActions
 import com.namanbansal.forge.ui.screens.RecentRow
 import com.namanbansal.forge.ui.theme.ForgeTheme
-import com.namanbansal.forge.ui.toolkit.OpenWithSheet
+import com.namanbansal.forge.ui.toolkit.FileActionsContent
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -81,24 +81,18 @@ class FilesActionsTest {
         val actions = RecentActions(onRename = { _, n -> renamed = n }, onDelete = { deleted = true })
         compose.setContent { ForgeTheme { RecentRow(RecentItem(entry(), true), false, onRemove = { removed = true }, actions = actions) } }
         compose.onNodeWithContentDescription("More actions for invoice.pdf").performClick()
-        for (l in listOf("Share", "Save as…", "Open with…", "Rename", "Remove from list", "Delete file…")) compose.onNodeWithText(l).assertExists()
+        for (l in listOf("Share", "Save as…", "Open with…", "Rename", "Remove from list", "Delete file")) compose.onNodeWithText(l).assertExists()
         compose.onNodeWithText("Remove from list").performClick()
         assertTrue(removed); assertFalse(deleted); assertEquals(null, renamed)
     }
 
-    @Test fun deleteAsksForConfirmationFirst() {
+    @Test fun deleteActsAtOnceBecauseUndoFollows() {
         var deleted = false
         val actions = RecentActions(onRename = { _, _ -> }, onDelete = { deleted = true })
         compose.setContent { ForgeTheme { RecentRow(RecentItem(entry(), true), false, onRemove = {}, actions = actions) } }
         compose.onNodeWithContentDescription("More actions for invoice.pdf").performClick()
-        compose.onNodeWithText("Delete file…").performClick()
-        compose.onNodeWithText("Delete this file?").assertExists()
-        assertFalse("nothing deleted before confirming", deleted)
-        compose.onNodeWithText("Cancel").performClick()
-        assertFalse(deleted)
-        compose.onNodeWithContentDescription("More actions for invoice.pdf").performClick()
-        compose.onNodeWithText("Delete file…").performClick()
-        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Delete file").performClick()
+        compose.onNodeWithText("Delete this file?").assertDoesNotExist()
         assertTrue(deleted)
     }
 
@@ -120,7 +114,7 @@ class FilesActionsTest {
         compose.onNodeWithContentDescription("More actions for invoice.pdf").performClick()
         compose.onNodeWithText("Remove from list").assertExists()
         compose.onNodeWithText("Share").assertDoesNotExist()
-        compose.onNodeWithText("Delete file…").assertDoesNotExist()
+        compose.onNodeWithText("Delete file").assertDoesNotExist()
     }
 
     @Test fun storeRenameKeepsEverythingElse() = runBlocking {
@@ -141,7 +135,12 @@ class FilesActionsTest {
         vm.rename(a.recents.entries.value.first { it.uri == saved.uri.toString() }, "fresh")
         pump { a.recents.entries.value.any { it.uri == saved.uri.toString() && it.name == "fresh.pdf" } }
         assertEquals("fresh.pdf", media.rows.values.single().values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME))
-        vm.deleteFile(a.recents.entries.value.first { it.uri == saved.uri.toString() })
+        val target = a.recents.entries.value.first { it.uri == saved.uri.toString() }
+        vm.stageDelete(target)
+        vm.undoDelete(target)
+        assertTrue("undo keeps the file", media.rows.isNotEmpty())
+        vm.stageDelete(target)
+        vm.commitDelete(target)
         pump { media.rows.isEmpty() && a.recents.entries.value.none { it.uri == saved.uri.toString() } }
         assertTrue(media.rows.isEmpty())
     }
@@ -149,7 +148,7 @@ class FilesActionsTest {
     @Test fun shareToForgeSheetOffersSaveToPhone() {
         var saved = false
         val file = PickedFile(Uri.parse("content://x/1"), "Bank statement.pdf", 1000, "application/pdf")
-        compose.setContent { ForgeTheme { OpenWithSheet(listOf(file), onPick = {}, onDismiss = {}, onSaveToPhone = { saved = true }) } }
+        compose.setContent { ForgeTheme { FileActionsContent(listOf(file), onAction = {}, onSaveToPhone = { saved = true }) } }
         compose.onNodeWithText("Save to phone").assertExists()
         compose.onNodeWithText("Keep it in Downloads/Forge").assertExists()
         compose.onNodeWithText("Save to phone").performClick()

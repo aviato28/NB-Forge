@@ -190,7 +190,7 @@ fun WatermarkScreen(host: ToolHost, vm: WatermarkViewModel = viewModel()) {
 class StampViewModel(application: Application, saved: SavedStateHandle) : PdfTransformViewModel(application, saved) {
     override val toolCode = "P21"
     override val action = "numbered"
-    override val headline get() = "Numbers added"
+    override val headline get() = "Stamped"
 
     private val numOn = persistedBool("st.numOn", true); private val numPos = persistedInt("st.numPos", 4); private val fmt = persistedInt("st.fmt", 1)
     private val startS = persistedInt("st.start", 1); private val skipS = persistedBool("st.skip", false)
@@ -198,6 +198,13 @@ class StampViewModel(application: Application, saved: SavedStateHandle) : PdfTra
     private val ftrOn = persistedBool("st.ftrOn", false); private val ftrText = persistedString("st.ftr", "{date}"); private val ftrPos = persistedInt("st.ftrPos", 3)
     private val batesOn = persistedBool("st.batesOn", false); private val batesPre = persistedString("st.batesPre", "DOC-"); private val batesDig = persistedInt("st.batesDig", 6)
     private val batesStartS = persistedInt("st.batesStart", 1); private val batesPos = persistedInt("st.batesPos", 5)
+    private val wmOn = persistedBool("st.wmOn", false); private val wmText = persistedString("st.wm", "CONFIDENTIAL")
+    val watermarkOn: StateFlow<Boolean> = wmOn.flow; val watermarkText: StateFlow<String> = wmText.flow
+    private fun watermark() = WatermarkSpec(
+        text = wmText.value, image = null, font = WatermarkFont.entries[1.coerceAtMost(WatermarkFont.entries.lastIndex)], size = 64f,
+        color = WM_COLORS[0], opacity = 0.3f, rotation = 45f, position = WatermarkPosition.CENTER, imageScale = 0.4f, behind = false,
+    )
+    private fun marks() = wmOn.value && wmText.value.isNotBlank()
     private val sizeS = persistedInt("st.size", 10); private val marginS = persistedInt("st.margin", 28); private val pageS = persistedInt("st.page", 0)
     val numberOn: StateFlow<Boolean> = numOn.flow; val numberPos: StateFlow<Int> = numPos.flow; val format: StateFlow<Int> = fmt.flow
     val start: StateFlow<Int> = startS.flow; val skipFirst: StateFlow<Boolean> = skipS.flow
@@ -209,6 +216,7 @@ class StampViewModel(application: Application, saved: SavedStateHandle) : PdfTra
 
     fun set(key: String, v: Any) {
         when (key) {
+            "wmOn" -> wmOn.value = v as Boolean; "wm" -> wmText.value = v as String
             "numOn" -> numOn.value = v as Boolean; "numPos" -> numPos.value = v as Int; "fmt" -> fmt.value = v as Int
             "start" -> startS.value = v as Int; "skip" -> skipS.value = v as Boolean
             "hdrOn" -> hdrOn.value = v as Boolean; "hdr" -> hdrText.value = v as String; "hdrPos" -> hdrPos.value = v as Int
@@ -229,19 +237,25 @@ class StampViewModel(application: Application, saved: SavedStateHandle) : PdfTra
         fontSize = sizeS.value.toFloat(), margin = marginS.value.toFloat(), fileName = fileName(),
     )
 
-    fun anythingOn() = numOn.value || (hdrOn.value && hdrText.value.isNotBlank()) || (ftrOn.value && ftrText.value.isNotBlank()) || batesOn.value
+    fun anythingOn() = marks() || numOn.value || (hdrOn.value && hdrText.value.isNotBlank()) || (ftrOn.value && ftrText.value.isNotBlank()) || batesOn.value
 
     override fun onPdfReady(source: PdfSource) { super.onPdfReady(source); pageS.value = pageS.value.coerceIn(0, source.pageCount - 1) }
 
-    suspend fun preview(page: Int, widthPx: Int): Bitmap? { val sp = spec(); return previewPage(page, widthPx) { PdfStamper.apply(it, sp, setOf(page)) } }
+    private fun stamps() = numOn.value || hdrOn.value || ftrOn.value || batesOn.value
+
+    suspend fun preview(page: Int, widthPx: Int): Bitmap? {
+        val sp = spec(); val wm = if (marks()) watermark() else null; val numbered = stamps()
+        return previewPage(page, widthPx) { doc -> wm?.let { PdfWatermarker.apply(doc, it, setOf(page)) }; if (numbered) PdfStamper.apply(doc, sp, setOf(page)) }
+    }
 
     override fun validate(source: PdfSource) {
-        if (!anythingOn()) throw ToolException("Turn on page numbers, a header, a footer or Bates numbers.")
+        if (!anythingOn()) throw ToolException("Turn on a watermark, page numbers, a header, a footer or Bates numbers.")
         if (selection.value.isEmpty()) throw ToolException("Choose at least one page.")
     }
 
     override fun transform(doc: PDDocument, source: PdfSource, ctx: TransformCtx): String {
-        val n = PdfStamper.apply(doc, spec(), selectedOrNull(), ctx)
+        var n = if (marks()) PdfWatermarker.apply(doc, watermark(), selectedOrNull(), ctx) else 0
+        if (stamps()) n = PdfStamper.apply(doc, spec(), selectedOrNull(), ctx)
         return "Added to $n ${if (n == 1) "page" else "pages"}"
     }
 }
@@ -265,11 +279,18 @@ fun StampScreen(host: ToolHost, vm: StampViewModel = viewModel()) {
     val bStart by vm.batesFirst.collectAsStateWithLifecycle(); val bPos by vm.batesPosition.collectAsStateWithLifecycle()
     val size by vm.fontSize.collectAsStateWithLifecycle(); val margin by vm.margin.collectAsStateWithLifecycle(); val page by vm.previewPage.collectAsStateWithLifecycle()
     val selected by vm.selection.collectAsStateWithLifecycle(); val rangeText by vm.selectionText.collectAsStateWithLifecycle()
-    val any = numberOn || (hOn && hText.isNotBlank()) || (fOn && fText.isNotBlank()) || bOn
-    PdfToolScreen(host, vm, "Choose a PDF to number", "Add to PDF", actionEnabled = any && selected.isNotEmpty(), actionHint = if (!any) "Turn on at least one item" else null) { s, thumbs ->
+    val wmOn by vm.watermarkOn.collectAsStateWithLifecycle(); val wmText by vm.watermarkText.collectAsStateWithLifecycle()
+    val files by vm.inputs.collectAsStateWithLifecycle()
+    val any = (wmOn && wmText.isNotBlank()) || numberOn || (hOn && hText.isNotBlank()) || (fOn && fText.isNotBlank()) || bOn
+    PdfToolScreen(host, vm, "Choose a PDF to stamp", "Apply", actionEnabled = any && selected.isNotEmpty(), actionHint = if (!any) "Turn on at least one item" else null) { s, thumbs ->
         val pg = page.coerceIn(0, s.pageCount - 1)
-        LivePreview(key = listOf(numberOn, numberPos, format, start, skip, hOn, hText, hPos, fOn, fText, fPos, bOn, bPre, bDig, bStart, bPos, size, margin, pg), description = "Page numbers preview") { vm.preview(pg, 700) }
+        LivePreview(key = listOf(numberOn, numberPos, format, start, skip, hOn, hText, hPos, fOn, fText, fPos, bOn, bPre, bDig, bStart, bPos, size, margin, pg, wmOn, wmText), description = "Page numbers preview") { vm.preview(pg, 700) }
         PreviewPageRow(pg, s.pageCount, { vm.set("page", it) }, Modifier.padding(top = 8.dp))
+        ToggleRow("Watermark", wmOn, { vm.set("wmOn", it) }, Modifier.padding(top = 4.dp))
+        if (wmOn) {
+            ForgeTextField(wmText, { vm.set("wm", it) }, label = "Watermark text")
+            TextAction("Picture, font, angle and tiling…", { host.onOpenTool("P20", files) })
+        }
         ToggleRow("Page numbers", numberOn, { vm.set("numOn", it) }, Modifier.padding(top = 4.dp))
         if (numberOn) {
             ChipRow(Modifier.padding(top = 8.dp)) { NumberFormat.entries.forEachIndexed { i, f -> OptionChip(f.label, format == i, { vm.set("fmt", i) }) } }

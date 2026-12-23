@@ -1,15 +1,22 @@
 package com.namanbansal.forge.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,18 +61,18 @@ import kotlinx.coroutines.launch
 const val WEBSITE_URL = "https://nbansal28.com"
 const val SOURCE_URL = "https://github.com/aviato28/NB-Forge"
 
+/** Settings (mockup 10): four short sections. Everything else lives behind About. */
 @Composable
-fun SettingsScreen(app: ForgeApp, settings: Settings, onLicenses: () -> Unit, onCrashReport: () -> Unit = {}) {
+fun SettingsScreen(app: ForgeApp, settings: Settings, onAbout: () -> Unit, onBack: () -> Unit = {}) {
     val c = ForgeTheme.colors
     val scope = rememberCoroutineScope()
-    val uri = LocalUriHandler.current
     val update by app.updates.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
-        TopBar("Settings")
+        TopBar("Settings", onBack = onBack)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             item {
-                GroupLabel("Theme", Modifier.padding(top = 0.dp))
+                GroupLabel("Appearance", Modifier.padding(top = 0.dp))
                 Segmented(
                     options = listOf("System", "Light", "Dark"),
                     selected = settings.theme.ordinal,
@@ -86,18 +93,8 @@ fun SettingsScreen(app: ForgeApp, settings: Settings, onLicenses: () -> Unit, on
                 )
             }
             item {
-                GroupLabel("Developer")
-                ForgeCard(Modifier.fillMaxWidth()) {
-                    ListRow(
-                        "Show which text can be edited", subtitle = "In Edit existing, tints editable text green and locked text red, to find out why a PDF can't be edited",
-                        icon = ForgeIcons.Code, showDivider = false, trailing = { ForgeSwitch(settings.debugOverlay) { v -> scope.launch { app.settings.setDebugOverlay(v) } } },
-                    )
-                }
-            }
-            item {
                 GroupLabel("Updates")
                 ForgeCard(Modifier.fillMaxWidth()) {
-                    ListRow("Current version", subtitle = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", icon = ForgeIcons.Info, trailing = {})
                     val status = when (val s = update) {
                         UpdateState.Checking -> "Checking…"
                         UpdateState.UpToDate -> "You're up to date"
@@ -106,7 +103,7 @@ fun SettingsScreen(app: ForgeApp, settings: Settings, onLicenses: () -> Unit, on
                         is UpdateState.NeedsPermission -> "Waiting for install permission"
                         is UpdateState.Installing -> "Installing…"
                         is UpdateState.Failed -> s.message
-                        UpdateState.Idle -> null
+                        UpdateState.Idle -> "Version ${BuildConfig.VERSION_NAME}"
                     }
                     ListRow(
                         "Check for updates", subtitle = status, icon = ForgeIcons.Refresh,
@@ -127,33 +124,87 @@ fun SettingsScreen(app: ForgeApp, settings: Settings, onLicenses: () -> Unit, on
             item {
                 GroupLabel("About")
                 ForgeCard(Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        NbMark(44.dp)
-                        Column {
-                            Text("Forge by Naman Bansal", style = ForgeType.Item.copy(fontWeight = FontWeight.Medium), color = c.text)
-                            Text("Every tool. One app.", style = ForgeType.Small, color = c.text2)
-                        }
-                    }
-                    HorizontalDivider(Modifier.padding(horizontal = 12.dp), thickness = 1.dp, color = c.border)
-                    ListRow("Website", subtitle = "nbansal28.com", icon = ForgeIcons.Globe, onClick = { uri.openUri(WEBSITE_URL) }, trailing = {
-                        Icon(ForgeIcons.Open, null, tint = c.text2, modifier = Modifier.size(16.dp))
-                    })
-                    ListRow("Source code", subtitle = "github.com/aviato28/NB-Forge", icon = ForgeIcons.Code, onClick = { uri.openUri(SOURCE_URL) }, trailing = {
-                        Icon(ForgeIcons.Open, null, tint = c.text2, modifier = Modifier.size(16.dp))
-                    })
-                    ListRow("Open-source licences", icon = ForgeIcons.FileText, onClick = onLicenses)
-                    ListRow("Last crash report", icon = ForgeIcons.Info, showDivider = false, onClick = onCrashReport)
+                    ListRow("About Forge", subtitle = "Version, privacy, website, licences", icon = ForgeIcons.Info, showDivider = false, onClick = onAbout)
                 }
-                Text(
-                    "Forge checks GitHub Releases for updates. No account, no tracking.",
-                    style = ForgeType.Small, color = c.text2, modifier = Modifier.padding(top = 12.dp, start = 4.dp),
-                )
             }
         }
+    }
+}
+
+/** About: the mark, the byline, and (after seven taps on the version) the developer switches. */
+@Composable
+fun AboutScreen(app: ForgeApp, developer: Boolean, debugOverlay: Boolean, onBack: () -> Unit, onLicenses: () -> Unit, onCrashReport: () -> Unit) {
+    val c = ForgeTheme.colors
+    val scope = rememberCoroutineScope()
+    val uri = LocalUriHandler.current
+    var taps by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar("About", onBack = onBack)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(ForgeIcons.AnvilGlyph, null, tint = c.ember, modifier = Modifier.size(88.dp))
+                    Text("FORGE", style = ForgeType.Wordmark, color = c.text)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NbMark(16.dp)
+                        Text("by Naman Bansal", style = ForgeType.Small, color = c.text2)
+                    }
+                    Text(
+                        "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = ForgeType.Small, color = c.text2,
+                        modifier = Modifier.padding(top = 8.dp).clip(CircleShape).clickable {
+                            taps++
+                            if (taps >= 7 && !developer) scope.launch { app.settings.setDeveloper(true) }
+                        }.padding(12.dp),
+                    )
+                }
+            }
+            item {
+                ForgeCard(Modifier.fillMaxWidth()) {
+                    ListRow("Privacy", subtitle = "Files stay on your phone. No account, no tracking. The internet is used for updates, currency rates and fonts.", icon = ForgeIcons.Shield, trailing = {})
+                    ListRow("Website", subtitle = "nbansal28.com", icon = ForgeIcons.Globe, onClick = { uri.openUri(WEBSITE_URL) })
+                    ListRow("Source code", subtitle = "github.com/aviato28/NB-Forge", icon = ForgeIcons.Code, onClick = { uri.openUri(SOURCE_URL) })
+                    ListRow("Open-source licences", icon = ForgeIcons.FileText, showDivider = false, onClick = onLicenses)
+                }
+            }
+            if (developer) {
+                item {
+                    GroupLabel("Developer")
+                    ForgeCard(Modifier.fillMaxWidth()) {
+                        ListRow(
+                            "Show which text can be edited", subtitle = "In Edit existing, tints editable text green and locked text red",
+                            icon = ForgeIcons.Code, trailing = { ForgeSwitch(debugOverlay) { v -> scope.launch { app.settings.setDebugOverlay(v) } } },
+                        )
+                        ListRow("Last crash report", icon = ForgeIcons.Info, showDivider = false, onClick = onCrashReport)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The single first-run question (mockup 11). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FirstRunSheet(state: DefaultViewer, onYes: () -> Unit, onNo: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onNo, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = ForgeTheme.colors.surface) {
+        FirstRunContent(state, onYes, onNo)
+    }
+}
+
+@Composable
+fun FirstRunContent(state: DefaultViewer, onYes: () -> Unit, onNo: () -> Unit) {
+    val c = ForgeTheme.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(ForgeIcons.AnvilGlyph, null, tint = c.ember, modifier = Modifier.size(72.dp))
+        Text("Make Forge your PDF app?", style = ForgeType.Title, color = c.text, textAlign = TextAlign.Center)
+        Text(
+            if (state is DefaultViewer.Other) "PDFs open in ${state.label} now. On the next screen tap Open by default, then Clear defaults."
+            else "PDFs you tap anywhere will open here. Choose Forge, then Always.",
+            style = ForgeType.Small, color = c.text2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp),
+        )
+        ForgeButton("Make it my PDF app", onYes, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        ForgeButton("Not now", onNo, Modifier.fillMaxWidth(), secondary = true)
     }
 }
 
@@ -178,7 +229,7 @@ fun PdfViewerSettings(
                 "Forge is your PDF viewer", subtitle = "PDFs you tap in other apps open here.", icon = ForgeIcons.Check,
                 trailing = {
                     Box(Modifier.size(28.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
-                        Icon(ForgeIcons.Check, "Default", tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(ForgeIcons.Check, "Default", tint = c.onAccent, modifier = Modifier.size(16.dp))
                     }
                 },
             )
