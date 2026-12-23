@@ -156,3 +156,75 @@ Investigation: ContentScan marks text uneditable for Type 3, vertical, invisible
 - [x] V4 Video to GIF (own LZW + median cut + dithering, preview, size estimate)
 - [x] Unit tests, Compose smoke tests, screenshots (light + dark)
 - [x] Final gradle gate (test, assemble, lint, R8)
+
+## Next build: CI hardening (owner-approved)
+- [ ] Run EveryToolSmokeTest only on PRs, not on the main release build.
+- [ ] Cache the Robolectric android-all jars in CI (actions/cache on ~/.m2 robolectric), so a download blip cannot fail a release.
+
+# Round 3: Redesign ("fewer, deeper, file-first") — owner-approved 2026-12-23
+Order: R3-0 mockups (done) → build R3-1 … R3-5, each screen matching docs/mockups-r3. Builds start when the owner says go.
+
+## R3-0 Mockups (one round, light + dark): approved 2026-12-23, see docs/mockups-r3/Forge-R3-Mockups.pdf
+- [x] Home (file-first): "Open a file", real-thumbnail Recent, instruments row, Browse all
+- [x] File action sheet for PDF / photo / video / several files
+- [x] Search with plain words + inline answers ("100 usd in inr", "15% of 2400")
+- [x] PDF viewer as the hub (Read / Annotate / Edit / Sign / Pages / More)
+- [x] Merged tools: Compress & clean, Pages, Password, Stamp, Document info
+- [x] Compress: one-tap best result, target-size chips, before/after compare
+- [x] Simplified result screen
+- [x] Currency stack with keypad
+- [x] One instrument redesigned (Level) as a physical object
+- [x] Settings (4 sections), first-run "Make Forge your PDF app?"
+- [x] Widgets, Quick Settings tiles, app-icon shortcuts
+- [x] Colour restraint, icon and type rules, light mode (#F6F5F3), empty states, motion notes
+
+Design decisions from sign-off (defaults taken, owner can still change):
+- Orange buttons use near-black text; selected chips/toggles/tabs are grey or black/white, never orange
+- Home: Open a file, Recent, 4 instruments (long-press to swap which 4), Browse all; no pinned strip or category grid
+- Impossible target size: show the smallest readable size and offer Split; never ruin text to force-fit
+- Currency picker group named "Popular from India" (IndiGo routes checked at build time)
+- Mockup sizes are illustrative; the R3-5 benchmark decides the real numbers
+
+## R3-1 Cleanup and size cut
+- [ ] Hide everything not built (Workflows, Linearise label, viewer coming-soon); remove tool counts
+- [ ] Developer toggle behind 7 taps on the version; byline only on splash, About and site
+- [ ] Files screen folded into Recent (search + filters); Undo toasts instead of confirmations
+- [ ] Real first-page/thumbnail previews in Recent, viewer and Merge
+- [ ] Orange only for the primary action, brand mark and hero number; monochrome list icons; 3 surface levels; 2 type sizes + display
+- [ ] APK under 40 MB: arm64-only, download big fonts on demand, Play-services ML Kit models where available, trim unused PDFBox/Media3
+- [ ] Currency: open.er-api.com (main) + fawazahmed0 currency-api (backup) + ECB fallback; IndiGo-destination currency test; INR-first picker with search and recents; per-rate source/date; offline full set; licences
+
+## R3-2 File-first + share sheet + smart search
+- [ ] Open/share/pick any file → only the actions that fit it; Browse all becomes secondary
+- [ ] Share-sheet entry straight into file actions
+- [ ] Search synonyms ("make smaller", "join", "shrink video"), inline answers, acts on most recent file
+
+## R3-3 Fewer, deeper tools (72 → ~35 on the surface)
+- [ ] Compress & clean (Compress, Optimise, Repair, Flatten, Sanitise, Grayscale)
+- [ ] Pages in the viewer (Rotate, Extract, Insert, Split, Page manager, N-up)
+- [ ] Password (Protect + Unlock); Stamp (Watermark + Page numbers/Bates); Document info (Bookmarks, Links, Metadata)
+- [ ] Image details (Base64, Strip EXIF, Colour picker); Zip as an action on any selection
+- [ ] All PDF tools reachable as actions on the open document; search still deep-links every old tool name
+
+## R3-4 Delight layer
+- [ ] Instruments full-screen, one-handed, big readout, haptics, hold-to-freeze
+- [ ] Widgets (Scan, Torch, Level, Currency, Recent PDF); Quick Settings tiles (Scan QR, Magnifier); app-icon shortcuts
+- [ ] Motion (spring tick, count-down numbers, page fly-in), predictive back, edge-to-edge, haptics, tablet/foldable two-pane
+- [ ] Smart nudges (one at a time); batch everywhere; first-run single question
+
+## R3-5 Compressor rebuild (owner: online sites beat Forge)
+Why it is weak today (PdfImagePass / PdfCompressor):
+- JPEGs already at or below the target dpi are never re-encoded at a lower quality (most scans and phone photos), so presets often do nothing
+- Lossless (Flate/PNG) photos and screenshots are only touched when downsampled (reencodeLossless off)
+- Images with /Mask, soft masks themselves, inline images and images with unknown placement are skipped
+- No object streams / xref streams (PDFBox 2 limit), no font de-duplication or subsetting, no removal of PieceInfo / page thumbnails / private app data
+- Android's baseline JPEG encoder; fixed quality per preset
+
+Plan:
+- [ ] Default = one tap "Compress": best size that keeps text crisp (adaptive per image: re-encode every photo, downsample to ~150 dpi placed size, perceptual quality target instead of a fixed number); never larger than the input
+- [ ] Simple choices only: "Smaller" / "Balanced" / "Sharper", plus target-size chips (200 KB, 1 MB, 2 MB, 5 MB, custom) that search quality and dpi to fit; Advanced folded away
+- [ ] Before/after compare (zoomed page side by side) and "Try stronger" in one tap
+- [ ] Re-encode JPEGs below target dpi when it saves >10%; re-encode lossless photos; handle soft masks, inline images and form/annotation images
+- [ ] Engine: qpdf (Apache-2.0) via NDK for object streams, recompressed Flate and real linearisation (also fixes P14); MozJPEG for 10–15% smaller JPEGs
+- [ ] Remove PieceInfo, page thumbnails, duplicate fonts and dead objects; keep text, links, forms and bookmarks intact
+- [ ] Benchmark corpus: scans, phone-photo PDFs, text reports, design/Adobe exports, slides, plus the owner's own files with their online-site results; target = match or beat the online size within 10% at equal visual quality, checked in CI
