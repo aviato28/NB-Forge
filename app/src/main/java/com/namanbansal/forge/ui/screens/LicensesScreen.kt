@@ -44,6 +44,8 @@ private val libs = listOf(
     Lib("CameraX", "The Android Open Source Project", "Apache License 2.0", "licenses/Apache-2.0.txt"),
     Lib("ZXing (QR generation)", "ZXing authors", "Apache License 2.0", "licenses/Apache-2.0.txt"),
     Lib("Google ML Kit barcode scanning (bundled model)", "Google LLC", "ML Kit terms (free, proprietary SDK)", "licenses/Apache-2.0.txt"),
+    Lib("qpdf (PDF compression and fast web view)", "Jay Berkenbilt and Manfred Holger", "Apache License 2.0", "licenses/qpdf.txt"),
+    Lib("MozJPEG / libjpeg-turbo (picture compression). Based in part on the work of the Independent JPEG Group", "Mozilla and contributors", "BSD / IJG licences", "licenses/MozJPEG.txt"),
     Lib("OkHttp & Okio", "Square, Inc.", "Apache License 2.0", "licenses/Apache-2.0.txt"),
 )
 

@@ -205,14 +205,18 @@ class CompressViewModel(application: Application, saved: SavedStateHandle) : Pdf
             var usedStep = stepOf(o)
             val result = withContext(Dispatchers.IO) {
                 if (target > 0) {
-                    val (r, ok) = PdfCompressor.compressToFit(src.file, tmp, o, target, src.protection, original, tc)
-                    fits = ok
-                    usedStep = PdfCompressor.estimateFit(src.file, original, o, target, TransformCtx({ ctx.ensureActive() }, {})).step
+                    val (r, fit) = PdfCompressor.compressToFit(src.file, tmp, o, target, src.protection, original, tc)
+                    fits = fit.fits
+                    usedStep = fit.step
                     r
                 } else PdfCompressor.compressFile(src.file, tmp, o, src.protection, original, tc)
             }
             val saved = scope.save("compressed", "pdf", "application/pdf") { out ->
-                withContext(Dispatchers.IO) { tmp.inputStream().use { it.copyTo(out) } }
+                withContext(Dispatchers.IO) {
+                    // A kept original is copied byte for byte from the picked file, password and all.
+                    val picked = if (result.keptOriginal) runCatching { app.contentResolver.openInputStream(inputs.value.first().uri) }.getOrNull() else null
+                    (picked ?: tmp.inputStream()).use { it.copyTo(out) }
+                }
             }
             replaceLast(saved.uri)
             if (!result.keptOriginal) {

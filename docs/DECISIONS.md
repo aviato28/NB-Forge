@@ -114,3 +114,11 @@ Source: annotated `Forge-Longlist.pdf` (returned by owner, 2026-11-02).
 - Used in Settings → About (replaces the info icon on "Forge by Naman Bansal") and next to "by Naman Bansal" in the home header. The system splash stays the anvil icon alone.
 - **Site**: forge.nbansal28.com (branch `forge-site` in aviato28/nbansal28-site, not merged or deployed) serves `/update/latest.json?channel=stable|beta` and `/download/apk` from GitHub Releases of this repo, with the same field rules as `GitHubReleasesSource` (version from tag, versionCode = last tag segment, sha256 from the asset `digest`).
 - **`ForgeSiteSource` is NOT switched on yet.** `UpdateConfig.USE_FORGE_SITE` stays `false` until forge.nbansal28.com is live and serving `/update/latest.json`; then flip it in a normal release (the site's `apk` URL is a 302 to the GitHub asset, which the app's downloader follows).
+
+## R3-5: compressor rebuild (2026-12-23)
+- **Native code**: qpdf 12.4.4 (Apache-2.0) and MozJPEG 4.1.5 (BSD/IJG), vendored (trimmed sources, unmodified) in `app/src/main/cpp/third_party` and built by our own CMakeLists into one `libforgepdf.so`, arm64-v8a only. Vendored instead of submodules so CI needs no change. Other ABIs run the Java fallbacks (Android's JPEG encoder, no object streams or linearisation). zlib comes from the NDK; qpdf uses its own crypto.
+- **Tests**: the same CMake project is built for the host (`buildHostPdfNative`, needs cmake, a C++ compiler and zlib headers) so JVM tests exercise the real qpdf and MozJPEG.
+- **Pictures**: per picture, the lowest JPEG quality that still passes a blurred-luma SSIM target at the placed resolution (Smaller 120 dpi, Balanced 150, Sharper 220). Flat graphics become palette or predicted Flate. CMYK, separation, bilevel, JPX and colour-key-masked pictures are left alone.
+- **Own image decoder**: PDFBox-Android 2.0.27 swaps red and blue when reading some Flate pictures and misreads palettes, so `ImageDecoder` reads samples itself; unsupported encodings are skipped.
+- **Fit under a size**: six fixed steps, floor 84 dpi. If the floor is still too big the app says so and offers to split; text is never rasterised.
+- **Not done**: font subsetting and re-encoding of CCITT/JBIG2 scans.

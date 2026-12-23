@@ -148,9 +148,9 @@ class CompressBenchmarkTest {
         val src = CompressCorpus.scan(tmp.newFolder("fit"))
         val out = File(tmp.root, "fit.pdf")
         val (r, fits) = PdfCompressor.compressToFit(src, out, CompressOptions(), 1_000_000)
-        assertTrue("${r.bytes}", fits && r.bytes <= 1_000_000)
+        assertTrue("${r.bytes}", fits.fits && r.bytes <= 1_000_000)
         val (small, impossible) = PdfCompressor.compressToFit(src, out, CompressOptions(), 20_000)
-        assertTrue("${small.bytes}", !impossible && small.bytes > 20_000 && small.bytes < src.length() / 10)
+        assertTrue("${small.bytes}", !impossible.fits && small.bytes > 20_000 && small.bytes < src.length() / 10)
     }
 
     @Test fun splitMakesPartsUnderTheTarget() {

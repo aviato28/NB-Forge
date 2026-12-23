@@ -221,10 +221,10 @@ Why it is weak today (PdfImagePass / PdfCompressor):
 - Android's baseline JPEG encoder; fixed quality per preset
 
 Plan:
-- [ ] Default = one tap "Compress": best size that keeps text crisp (adaptive per image: re-encode every photo, downsample to ~150 dpi placed size, perceptual quality target instead of a fixed number); never larger than the input
-- [ ] Simple choices only: "Smaller" / "Balanced" / "Sharper", plus target-size chips (200 KB, 1 MB, 2 MB, 5 MB, custom) that search quality and dpi to fit; Advanced folded away
-- [ ] Before/after compare (zoomed page side by side) and "Try stronger" in one tap
-- [ ] Re-encode JPEGs below target dpi when it saves >10%; re-encode lossless photos; handle soft masks, inline images and form/annotation images
-- [ ] Engine: qpdf (Apache-2.0) via NDK for object streams, recompressed Flate and real linearisation (also fixes P14); MozJPEG for 10–15% smaller JPEGs
-- [ ] Remove PieceInfo, page thumbnails, duplicate fonts and dead objects; keep text, links, forms and bookmarks intact
-- [ ] Benchmark corpus: scans, phone-photo PDFs, text reports, design/Adobe exports, slides, plus the owner's own files with their online-site results; target = match or beat the online size within 10% at equal visual quality, checked in CI
+- [x] Default = one tap "Compress": best size that keeps text crisp (adaptive per image: re-encode every photo, downsample to ~150 dpi placed size, perceptual quality target instead of a fixed number); never larger than the input
+- [x] Simple choices only: "Smaller" / "Balanced" / "Sharper", plus target-size chips (200 KB, 1 MB, 2 MB, 5 MB, custom) that search quality and dpi to fit; Advanced folded away
+- [x] Before/after compare (zoomed page side by side) and "Try stronger" in one tap
+- [x] Re-encode JPEGs below target dpi when it saves >10%; re-encode lossless photos; handle soft masks, inline images and form/annotation images
+- [x] Engine: qpdf (Apache-2.0) via NDK for object streams, recompressed Flate and real linearisation (also fixes P14); MozJPEG for 10–15% smaller JPEGs
+- [x] Remove PieceInfo, page thumbnails, duplicate fonts and dead objects; keep text, links, forms and bookmarks intact
+- [ ] Benchmark corpus: scans, phone-photo PDFs, text reports, design/Adobe exports, slides, plus the owner's own files with their online-site results; target = match or beat the online size within 10% at equal visual quality, checked in CI (corpus and size/quality checks done; owner sample files and their online-site results still needed, drop them in `docs/compress-samples/`)

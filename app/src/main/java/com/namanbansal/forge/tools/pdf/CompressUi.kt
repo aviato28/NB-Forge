@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,7 +68,6 @@ import com.namanbansal.forge.ui.components.ForgeButton
 import com.namanbansal.forge.ui.components.ForgeTextField
 import com.namanbansal.forge.ui.components.InfoNote
 import com.namanbansal.forge.ui.components.Stepper
-import com.namanbansal.forge.ui.components.ToggleRow
 import com.namanbansal.forge.ui.icons.ForgeIcons
 import com.namanbansal.forge.ui.screens.TopBar
 import com.namanbansal.forge.ui.theme.ForgeTheme
@@ -195,16 +197,16 @@ private fun Options(host: ToolHost, vm: CompressViewModel, pageCount: Int) {
                 val auto = CompressLevel.entries[level.coerceIn(0, 2)].strength.dpi
                 Text(if (dpi == 0) "Auto (about $auto dpi)" else "$dpi dpi", style = ForgeType.Small, color = c.text2)
                 Choices(listOf("Auto", "96", "150", "200", "300"), listOf(0, 96, 150, 200, 300).indexOf(dpi), { vm.setDpi(listOf(0, 96, 150, 200, 300)[it]) }, height = 40)
-                ToggleRow("Black and white", gray, vm::setGray)
-                ToggleRow("Remove hidden data", hidden, vm::setRemoveHidden, subtitle = "Thumbnails, app data")
+                SwitchRow("Black and white", gray, vm::setGray)
+                SwitchRow("Remove hidden data", hidden, vm::setRemoveHidden, subtitle = "Thumbnails, app data")
             }
             ExpandRow("Clean", clean, ForgeIcons.Eraser) { clean = !clean }
             if (clean) {
                 Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToggleRow("Repair", repair, vm::setRepair, subtitle = "Rebuild a damaged file")
-                    ToggleRow("Flatten forms and notes", flatten, vm::setFlatten, subtitle = "They can no longer be edited")
-                    ToggleRow("Sanitise", sanitise, vm::setSanitise, subtitle = "Scripts, attachments, hidden layers, metadata")
-                    ToggleRow("Remove metadata", strip, vm::setStrip, subtitle = "Title, author and dates")
+                    SwitchRow("Repair", repair, vm::setRepair, subtitle = "Rebuild a damaged file")
+                    SwitchRow("Flatten forms and notes", flatten, vm::setFlatten, subtitle = "They can no longer be edited")
+                    SwitchRow("Sanitise", sanitise, vm::setSanitise, subtitle = "Scripts, attachments, hidden layers, metadata")
+                    SwitchRow("Remove metadata", strip, vm::setStrip, subtitle = "Title, author and dates")
                 }
             }
         }
@@ -300,6 +302,28 @@ private fun ActionRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
             detail?.let { Text(it, style = ForgeType.Small, color = c.text2) }
         }
         Icon(ForgeIcons.Chevron, null, tint = c.text2, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** A switch row in black and white: orange is not for settings. */
+@Composable
+private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subtitle: String? = null) {
+    val c = ForgeTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = ForgeType.BodyMedium, color = c.text)
+            subtitle?.let { Text(it, style = ForgeType.Small, color = c.text2) }
+        }
+        Switch(
+            checked, null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = c.bg, checkedTrackColor = c.text, checkedBorderColor = c.text,
+                uncheckedThumbColor = c.text2, uncheckedTrackColor = c.surface2, uncheckedBorderColor = c.text2,
+            ),
+        )
     }
 }
 

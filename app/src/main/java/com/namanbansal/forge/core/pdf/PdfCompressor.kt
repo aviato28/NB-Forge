@@ -193,17 +193,17 @@ object PdfCompressor {
 
     /**
      * Compresses so the file fits under [targetBytes], getting stronger until it does. When even the smallest readable
-     * step is too big, that result is written and the second value is false.
+     * step is too big, that result is written and [Fit.fits] is false.
      */
     fun compressToFit(
         input: File, output: File, base: CompressOptions, targetBytes: Long, protection: PdfProtection? = null,
         originalBytes: Long = input.length(), ctx: TransformCtx = TransformCtx({}, {}),
-    ): Pair<Result, Boolean> {
+    ): Pair<Result, Fit> {
         var step = estimateFit(input, originalBytes, base, targetBytes, TransformCtx(ctx.checkCancelled) {}).step
         while (true) {
             val r = compressFile(input, output, base.copy(strength = FIT_STEPS[step], dpi = null), protection, originalBytes, ctx)
-            if (r.bytes <= targetBytes) return r to true
-            if (step == FIT_STEPS.lastIndex) return r to false
+            if (r.bytes <= targetBytes) return r to Fit(step, r.bytes, true)
+            if (step == FIT_STEPS.lastIndex) return r to Fit(step, r.bytes, false)
             step++
         }
     }
