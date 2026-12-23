@@ -162,21 +162,28 @@ Investigation: ContentScan marks text uneditable for Type 3, vertical, invisible
 - [ ] Cache the Robolectric android-all jars in CI (actions/cache on ~/.m2 robolectric), so a download blip cannot fail a release.
 
 # Round 3: Redesign ("fewer, deeper, file-first") — owner-approved 2026-12-23
-Order: R3-0 mockups → owner decides → build R3-1 … R3-5. Nothing is built before mockup sign-off.
+Order: R3-0 mockups (done) → build R3-1 … R3-5, each screen matching docs/mockups-r3. Builds start when the owner says go.
 
-## R3-0 Mockups (one round, light + dark)
-- [ ] Home (file-first): "Open a file", real-thumbnail Recent, instruments row, Browse all
-- [ ] File action sheet for PDF / photo / video / several files
-- [ ] Search with plain words + inline answers ("100 usd in inr", "15% of 2400")
-- [ ] PDF viewer as the hub (Read / Annotate / Edit / Sign / Pages / More)
-- [ ] Merged tools: Compress & clean, Pages, Password, Stamp, Document info
-- [ ] Compress: one-tap best result, target-size chips, before/after compare
-- [ ] Simplified result screen
-- [ ] Currency stack with keypad
-- [ ] One instrument redesigned (Level) as a physical object
-- [ ] Settings (4 sections), first-run "Make Forge your PDF app?"
-- [ ] Widgets, Quick Settings tiles, app-icon shortcuts
-- [ ] Colour restraint, icon and type rules, light mode (#F6F5F3), empty states, motion notes
+## R3-0 Mockups (one round, light + dark): approved 2026-12-23, see docs/mockups-r3/Forge-R3-Mockups.pdf
+- [x] Home (file-first): "Open a file", real-thumbnail Recent, instruments row, Browse all
+- [x] File action sheet for PDF / photo / video / several files
+- [x] Search with plain words + inline answers ("100 usd in inr", "15% of 2400")
+- [x] PDF viewer as the hub (Read / Annotate / Edit / Sign / Pages / More)
+- [x] Merged tools: Compress & clean, Pages, Password, Stamp, Document info
+- [x] Compress: one-tap best result, target-size chips, before/after compare
+- [x] Simplified result screen
+- [x] Currency stack with keypad
+- [x] One instrument redesigned (Level) as a physical object
+- [x] Settings (4 sections), first-run "Make Forge your PDF app?"
+- [x] Widgets, Quick Settings tiles, app-icon shortcuts
+- [x] Colour restraint, icon and type rules, light mode (#F6F5F3), empty states, motion notes
+
+Design decisions from sign-off (defaults taken, owner can still change):
+- Orange buttons use near-black text; selected chips/toggles/tabs are grey or black/white, never orange
+- Home: Open a file, Recent, 4 instruments (long-press to swap which 4), Browse all; no pinned strip or category grid
+- Impossible target size: show the smallest readable size and offer Split; never ruin text to force-fit
+- Currency picker group named "Popular from India" (IndiGo routes checked at build time)
+- Mockup sizes are illustrative; the R3-5 benchmark decides the real numbers
 
 ## R3-1 Cleanup and size cut
 - [ ] Hide everything not built (Workflows, Linearise label, viewer coming-soon); remove tool counts
