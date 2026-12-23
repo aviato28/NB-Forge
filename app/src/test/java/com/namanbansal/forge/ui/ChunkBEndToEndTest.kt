@@ -106,9 +106,9 @@ class ChunkBEndToEndTest {
     // ---- Compress / Grayscale / Optimise
     @Test fun compressShrinksAndNeverGrows() {
         val vm = open(CompressViewModel(app, SavedStateHandle()), ImageFixtures.imagePdf(tmp.newFile("big.pdf"), pages = 3))
-        vm.setPreset(0)
+        vm.setLevel(0)
         pump { vm.estimate.value is CompressViewModel.Est.Ready }
-        val est = (vm.estimate.value as CompressViewModel.Est.Ready).e
+        val est = vm.estimate.value as CompressViewModel.Est.Ready
         run(vm)
         val r = vm.result.value!!
         assertTrue("${r.afterSize} vs ${r.beforeSize}", r.afterSize < r.beforeSize / 5)

@@ -36,7 +36,7 @@ class ScaleAndCancelTest {
     @Test fun everyLongRunningToolStopsWhenCancelled() {
         val src = ImageFixtures.imagePdf(tmp.newFile("c.pdf"), pages = 4, px = 200)
         fun doc() = PdfOps.load(src)
-        expectCancel { doc().use { PdfCompressor.compress(it, CompressOptions(72, 50), cancelAfter(1)) } }
+        expectCancel { doc().use { PdfCompressor.compress(it, CompressOptions(CompressLevel.SMALLER), cancelAfter(1)) } }
         expectCancel { doc().use { PdfGrayscale.convert(it, ctx = cancelAfter(1)) } }
         expectCancel { doc().use { PdfWatermarker.apply(it, WatermarkSpec(), null, cancelAfter(1)) } }
         expectCancel { doc().use { PdfStamper.apply(it, StampSpec(), null, cancelAfter(1)) } }
@@ -63,7 +63,7 @@ class ScaleAndCancelTest {
         val out = File(tmp.root, "300-out.pdf")
         var progress = 0f
         PdfOps.load(f).use { d ->
-            val stats = PdfCompressor.compress(d, CompressOptions(72, 55), TransformCtx({}, { progress = it }))
+            val stats = PdfCompressor.compress(d, CompressOptions(CompressLevel.SMALLER), TransformCtx({}, { progress = it }))
             assertEquals(300, stats.images)
             d.save(out)
         }

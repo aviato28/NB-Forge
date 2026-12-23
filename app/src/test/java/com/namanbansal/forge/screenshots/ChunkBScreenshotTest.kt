@@ -97,7 +97,7 @@ class ChunkBScreenshotTest {
 
     @Test fun compress() {
         val vm = ready(CompressViewModel(app, SavedStateHandle()), picked(ImageFixtures.imagePdf(File(tmp.root, "scan_pack.pdf"), pages = 4, px = 1100)))
-        vm.setPreset(1)
+        vm.setLevel(1)
         val end = System.currentTimeMillis() + 60_000
         while (vm.estimate.value !is CompressViewModel.Est.Ready && System.currentTimeMillis() < end) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); Thread.sleep(30) }
         compose.shootBoth("p9-compress", settle = ::settle) { CompressScreen(host("P9"), vm) }
