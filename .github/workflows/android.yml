@@ -31,8 +31,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # Robolectric fetches its android-all jars at test time; cache them so a download blip cannot fail a build.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
+      # EveryToolSmokeTest is slow and already gated on the pull request, so the push-to-main (release) run skips it.
       - name: Unit tests + debug APK + lint
-        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug lintDebug minifyReleaseWithR8
+        run: >-
+          ./gradlew --stacktrace testDebugUnitTest assembleDebug lintDebug minifyReleaseWithR8
+          ${{ github.event_name != 'pull_request' && '-PskipEveryToolSmoke' || '' }}
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7

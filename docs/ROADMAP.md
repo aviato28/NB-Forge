@@ -158,8 +158,8 @@ Investigation: ContentScan marks text uneditable for Type 3, vertical, invisible
 - [x] Final gradle gate (test, assemble, lint, R8)
 
 ## Next build: CI hardening (owner-approved)
-- [ ] Run EveryToolSmokeTest only on PRs, not on the main release build.
-- [ ] Cache the Robolectric android-all jars in CI (actions/cache on ~/.m2 robolectric), so a download blip cannot fail a release.
+- [x] Run EveryToolSmokeTest only on PRs, not on the main release build.
+- [x] Cache the Robolectric android-all jars in CI (actions/cache on ~/.m2 robolectric), so a download blip cannot fail a release.
 
 # Round 3: Redesign ("fewer, deeper, file-first") — owner-approved 2026-12-23
 Order: R3-0 mockups (done) → build R3-1 … R3-5, each screen matching docs/mockups-r3. Builds start when the owner says go.
