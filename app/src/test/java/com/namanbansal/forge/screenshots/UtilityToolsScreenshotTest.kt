@@ -3,6 +3,7 @@ package com.namanbansal.forge.screenshots
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -42,12 +43,13 @@ class UtilityToolsScreenshotTest {
     }
 
     @Test fun currencyReady() {
-        val body = """{"base":"EUR","date":"2026-11-10","rates":{"USD":1.0823,"GBP":0.8412,"JPY":163.2,"INR":90.1,"CHF":0.94}}"""
+        val body = """{"result":"success","time_last_update_unix":1794355200,"rates":{"USD":1,"EUR":0.9239,"GBP":0.7772,"INR":83.3,"AED":3.6725}}"""
         val repo = CurrencyRepository(File(app.cacheDir, "fx-test.json"), { body })
         File(app.cacheDir, "fx-test.json").delete()
         val vm = CurrencyViewModel(app, repo)
         compose.shootBoth("util-currency", settle = { compose.pumpUntil { vm.state.value is RatesUi.Ready } }) { CurrencyScreen(host("U2"), vm) }
-        compose.onNodeWithText("ECB rates of 2026-11-10", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Rates By Exchange Rate API").assertExists()
+        compose.onNodeWithContentDescription("7").assertIsDisplayed()
     }
 
     @Test fun currencyOfflineWithNothingSaved() {

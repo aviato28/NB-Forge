@@ -159,7 +159,8 @@ class RotateScreenTest {
         val result = vm.result.value!!
         assertEquals("e2e_rotated.pdf", result.output.displayName)
         assertEquals("2 pages rotated", result.detail)
-        compose.onNodeWithText("Rotated successfully").assertExists()
+        compose.onNodeWithText("2 pages").assertExists()
+        compose.onNodeWithText("Rotated successfully", substring = true).assertExists()
         compose.onNodeWithText("Share").assertExists()
         // The produced file really has the rotation, and Recent got an entry.
         val saved = provider.rows.values.single().file
