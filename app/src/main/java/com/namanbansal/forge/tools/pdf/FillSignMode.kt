@@ -61,7 +61,7 @@ class FillSignMode(
         val live = controller.live
         val items = state.items.filter { it.page == page }.map { if (live?.id == it.id) live else it }
         val fields = form.fields.filter { it.page == page }
-        val accent = c.accent
+        val accent = c.ember
         Canvas(Modifier.fillMaxSize()) {
             for (f in fields) {
                 val v = FormValues.valueOf(f, state.overrides)

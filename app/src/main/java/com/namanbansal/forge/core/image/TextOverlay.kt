@@ -52,16 +52,19 @@ object TextBoxes {
 
 object TextFonts {
     private val cache = HashMap<String, Typeface>()
-    @Synchronized fun typeface(ctx: Context, name: String): Typeface = cache.getOrPut(name) {
+    @Synchronized fun typeface(ctx: Context, name: String): Typeface {
+        // Not cached: the handwriting face may arrive (downloaded) after the first use.
+        if (name == "Handwritten") return com.namanbansal.forge.core.RemoteFonts.typeface(ctx, com.namanbansal.forge.core.RemoteFonts.Font.CAVEAT)
+        return cache.getOrPut(name) {
         try {
             when (name) {
-                "Anton" -> Typeface.createFromAsset(ctx.assets, "fonts/Anton-Regular.ttf")
+                "Anton" -> ResourcesCompat.getFont(ctx, R.font.anton) ?: Typeface.DEFAULT_BOLD
                 "Serif" -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
                 "Mono" -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                "Handwritten" -> ResourcesCompat.getFont(ctx, R.font.sig_caveat) ?: Typeface.DEFAULT_BOLD
                 else -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             }
         } catch (_: Throwable) { Typeface.DEFAULT_BOLD }
+        }
     }
 }
 

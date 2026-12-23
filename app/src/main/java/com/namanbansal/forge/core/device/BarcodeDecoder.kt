@@ -13,7 +13,7 @@ import kotlin.coroutines.resume
 
 data class ScannedCode(val raw: String, val format: String)
 
-/** Seam over ML Kit's bundled barcode model (replaced by a fake in tests). */
+/** Seam over ML Kit's barcode model (Play services), with ZXing when the model is not available. Replaced by a fake in tests. */
 interface BarcodeDecoder {
     /** Decodes one camera frame; always closes [image]. */
     fun decodeFrame(image: ImageProxy, onResult: (ScannedCode?) -> Unit)
@@ -31,7 +31,8 @@ class MlKitBarcodeDecoder : BarcodeDecoder {
         val input = InputImage.fromMediaImage(media, image.imageInfo.rotationDegrees)
         scanner.process(input)
             .addOnSuccessListener { codes -> onResult(codes.firstNotNullOfOrNull(::convert)) }
-            .addOnFailureListener { onResult(null) }
+            // Model missing (still downloading, or no Play services): read the luminance plane with ZXing instead.
+            .addOnFailureListener { onResult(runCatching { ZxingDecode.luminance(image) }.getOrNull()) }
             .addOnCompleteListener { image.close() }
     }
 
@@ -40,7 +41,7 @@ class MlKitBarcodeDecoder : BarcodeDecoder {
             val input = InputImage.fromFilePath(context, uri)
             scanner.process(input)
                 .addOnSuccessListener { codes -> if (cont.isActive) cont.resume(codes.firstNotNullOfOrNull(::convert)) }
-                .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(runCatching { ZxingDecode.uri(context, uri) }.getOrNull()) }
         } catch (_: Exception) {
             if (cont.isActive) cont.resume(null)
         }
@@ -63,3 +64,33 @@ class MlKitBarcodeDecoder : BarcodeDecoder {
 }
 
 val LocalBarcodeDecoder = compositionLocalOf<BarcodeDecoder?> { null }
+
+/** Offline decoding with ZXing (already bundled for QR generation). */
+object ZxingDecode {
+    fun uri(context: Context, uri: Uri): ScannedCode? {
+        val bmp = com.namanbansal.forge.core.image.ImageIO.decode(context, uri, maxDim = 1600)
+        val px = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        return decode(com.google.zxing.RGBLuminanceSource(bmp.width, bmp.height, px))
+    }
+
+    fun luminance(image: ImageProxy): ScannedCode? {
+        val plane = image.planes.firstOrNull() ?: return null
+        val buffer = plane.buffer.duplicate().apply { rewind() }
+        val data = ByteArray(buffer.remaining()).also { buffer.get(it) }
+        val w = image.width.coerceAtMost(plane.rowStride)
+        val h = image.height.coerceAtMost(data.size / plane.rowStride.coerceAtLeast(1))
+        if (w <= 0 || h <= 0) return null
+        return decode(com.google.zxing.PlanarYUVLuminanceSource(data, plane.rowStride, h, 0, 0, w, h, false))
+    }
+
+    fun decode(source: com.google.zxing.LuminanceSource): ScannedCode? = try {
+        val result = com.google.zxing.MultiFormatReader().decode(
+            com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source)),
+            mapOf(com.google.zxing.DecodeHintType.TRY_HARDER to true),
+        )
+        ScannedCode(result.text, result.barcodeFormat.name)
+    } catch (_: com.google.zxing.NotFoundException) {
+        null
+    }
+}

@@ -128,7 +128,7 @@ fun PageThumb(
             if (tint != null) Box(Modifier.fillMaxSize().background(tint.copy(alpha = if (c.isDark) 0.22f else 0.14f)))
             if (badge != null) {
                 Text(
-                    badge, style = ForgeType.Tiny.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Color.White, maxLines = 1,
+                    badge, style = ForgeType.Tiny.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = if (tint != null) Color.White else c.onAccent, maxLines = 1,
                     modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).clip(RoundedCornerShape(6.dp))
                         .background(tint ?: c.accent).padding(horizontal = 5.dp, vertical = 1.dp),
                 )
@@ -137,7 +137,7 @@ fun PageThumb(
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(5.dp).size(20.dp).clip(CircleShape).background(c.accent),
                     contentAlignment = Alignment.Center,
-                ) { Icon(ForgeIcons.Check, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+                ) { Icon(ForgeIcons.Check, null, tint = c.onAccent, modifier = Modifier.size(14.dp)) }
             }
         }
         Text(label, style = ForgeType.Tiny, color = c.text2)

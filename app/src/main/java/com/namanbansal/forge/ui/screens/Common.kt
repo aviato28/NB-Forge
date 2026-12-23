@@ -1,7 +1,6 @@
 package com.namanbansal.forge.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -32,29 +31,28 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, trailing: @Composable Ro
     val c = ForgeTheme.colors
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 Icon(ForgeIcons.Back, contentDescription = "Back", tint = c.text, modifier = Modifier.size(22.dp))
             }
         } else {
             Box(Modifier.size(8.dp))
         }
         Text(
-            title, style = ForgeType.Section.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold), color = c.text,
+            title, style = ForgeType.Title, color = c.text,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
         trailing()
     }
 }
 
-/** 36dp round outlined icon button (".ib"). */
+/** Bare icon in a 48dp touch target; [active] gets a raised grey disc. */
 @Composable
 fun RoundIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, active: Boolean = false) {
     val c = ForgeTheme.colors
     Box(
-        Modifier.size(36.dp).clip(CircleShape).background(if (active) c.tint else c.surface)
-            .border(1.dp, if (active) c.accent else c.border, CircleShape).clickable(onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape).background(if (active) c.surface2 else androidx.compose.ui.graphics.Color.Transparent).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription, tint = if (active) c.accent else c.text, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription, tint = if (active) c.accent else c.text, modifier = Modifier.size(22.dp))
     }
 }

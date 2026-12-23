@@ -48,6 +48,11 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Forge.Starting">
 
+        <!-- ML Kit models come from Google Play services (not the APK); fetch them at install time. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode,face,subject_segment" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

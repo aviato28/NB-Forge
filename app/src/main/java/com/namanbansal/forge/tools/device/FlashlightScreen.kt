@@ -93,7 +93,7 @@ fun FlashlightScreen(host: ToolHost) {
                     .semantics { contentDescription = "Torch"; stateDescription = if (on) "On" else "Off" },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(ForgeIcons.Torch, null, tint = if (on) Color.White else c.text2, modifier = Modifier.size(64.dp))
+                Icon(ForgeIcons.Torch, null, tint = if (on) c.onAccent else c.text2, modifier = Modifier.size(64.dp))
             }
         }
         Text(if (on) when (mode) { 0 -> "Torch on"; 1 -> "Strobe running"; else -> "SOS running" } else "Tap to switch on", style = ForgeType.Section, color = c.text, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)

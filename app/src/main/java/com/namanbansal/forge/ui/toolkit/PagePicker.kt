@@ -271,7 +271,7 @@ private fun GapStrip(id: Int?, gaps: GridGaps) {
         }
         if (active) {
             Box(Modifier.requiredSize(26.dp).clip(CircleShape).background(gaps.activeColor), contentAlignment = Alignment.Center) {
-                Icon(gaps.icon, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Icon(gaps.icon, null, tint = if (gaps.activeColor == c.accent) c.onAccent else Color.White, modifier = Modifier.size(16.dp))
             }
         } else {
             Box(Modifier.requiredSize(18.dp).clip(CircleShape).background(c.bg), contentAlignment = Alignment.Center) {

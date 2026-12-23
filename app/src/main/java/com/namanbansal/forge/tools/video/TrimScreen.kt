@@ -265,13 +265,13 @@ fun TrimTimeline(
             val dim = Color.Black.copy(alpha = 0.55f)
             if (mode == TrimMode.KEEP) {
                 drawRect(dim, Offset.Zero, Size(sx, h)); drawRect(dim, Offset(ex, 0f), Size(w - ex, h))
-                drawRect(c.accent, Offset(sx, 0f), Size(ex - sx, 3.dp.toPx())); drawRect(c.accent, Offset(sx, h - 3.dp.toPx()), Size(ex - sx, 3.dp.toPx()))
+                drawRect(c.ember, Offset(sx, 0f), Size(ex - sx, 3.dp.toPx())); drawRect(c.ember, Offset(sx, h - 3.dp.toPx()), Size(ex - sx, 3.dp.toPx()))
             } else {
                 drawRect(Color(0xCCE5484D), Offset(sx, 0f), Size(ex - sx, h).let { it.copy(width = it.width.coerceAtLeast(0f)) }, alpha = 0.55f)
             }
             val hw = handleW.toPx()
-            drawRoundRect(c.accent, Offset(sx - hw / 2, 0f), Size(hw, h), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
-            drawRoundRect(c.accent, Offset(ex - hw / 2, 0f), Size(hw, h), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+            drawRoundRect(c.ember, Offset(sx - hw / 2, 0f), Size(hw, h), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+            drawRoundRect(c.ember, Offset(ex - hw / 2, 0f), Size(hw, h), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
             for (x in listOf(sx, ex)) drawRect(Color.White, Offset(x - 1.dp.toPx(), h * 0.3f), Size(2.dp.toPx(), h * 0.4f))
             val px = position.coerceIn(0, durationMs).toFloat() / durationMs * w
             drawRect(Color.White, Offset(px - 1.dp.toPx(), 0f), Size(2.dp.toPx(), h))

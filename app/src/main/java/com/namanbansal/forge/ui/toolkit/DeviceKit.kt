@@ -177,7 +177,7 @@ fun Readout(value: String, caption: String, modifier: Modifier = Modifier, size:
         Text(
             value,
             style = ForgeType.Display.copy(fontSize = size.sp, lineHeight = (size * 1.1f).sp, fontFeatureSettings = "tnum"),
-            color = if (emphasised) c.accent else c.text, maxLines = 1,
+            color = if (emphasised) c.ember else c.text, maxLines = 1,
         )
         Text(caption, style = ForgeType.Small, color = c.text2)
     }

@@ -133,7 +133,8 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.prerelease }}" = "true" ]; then
             extra="--prerelease"
           fi
-          gh release create "v${{ steps.ver.outputs.name }}" "forge-${{ steps.ver.outputs.name }}.apk" \
+          # fonts-remote/ is downloaded by the app on demand from releases/latest/download/.
+          gh release create "v${{ steps.ver.outputs.name }}" "forge-${{ steps.ver.outputs.name }}.apk" fonts-remote/*.ttf \
             --target "${{ github.sha }}" \
             --title "Forge ${{ steps.ver.outputs.name }}" \
             --notes-file notes.md $extra

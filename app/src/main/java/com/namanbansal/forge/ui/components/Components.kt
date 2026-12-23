@@ -47,7 +47,7 @@ import com.namanbansal.forge.ui.theme.ForgeShapes
 import com.namanbansal.forge.ui.theme.ForgeTheme
 import com.namanbansal.forge.ui.theme.ForgeType
 
-/** Surface with 1dp border and 20dp radius, the base "card" of the design system. */
+/** Flat surface with 16dp corners, the base "card" of the design system. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ForgeCard(
@@ -58,12 +58,12 @@ fun ForgeCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = ForgeTheme.colors
-    var m = modifier.clip(shape).background(c.surface).border(1.dp, c.border, shape)
+    var m = modifier.clip(shape).background(c.surface)
     if (onClick != null || onLongClick != null) m = m.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
     Column(m, content = content)
 }
 
-/** Tinted rounded square holding an ember icon (".ibox" in the mockups). */
+/** Raised rounded square holding a monochrome icon. */
 @Composable
 fun IconBox(icon: ImageVector, size: Dp = 40.dp, iconSize: Dp = 20.dp, shape: Shape = ForgeShapes.IconBox) {
     val c = ForgeTheme.colors
@@ -146,8 +146,8 @@ fun ForgeSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Switch(
         checked = checked, onCheckedChange = onCheckedChange,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = Color.White, checkedTrackColor = c.accent, checkedBorderColor = c.accent,
-            uncheckedThumbColor = Color.White, uncheckedTrackColor = c.border, uncheckedBorderColor = c.border,
+            checkedThumbColor = c.onAccent, checkedTrackColor = c.accent, checkedBorderColor = c.accent,
+            uncheckedThumbColor = c.text2, uncheckedTrackColor = c.surface2, uncheckedBorderColor = c.text2,
         ),
     )
 }
@@ -169,19 +169,18 @@ fun Segmented(
             val off = i in disabled
             Box(
                 Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(11.dp))
-                    .background(if (on) c.surface else Color.Transparent)
-                    .let { if (on) it.border(1.dp, c.border, RoundedCornerShape(11.dp)) else it }
+                    .background(if (on) c.accent else Color.Transparent)
                     .let { if (off) it else it.combinedClickableCompat { onSelect(i) } }
                     .semantics { if (off) disabled() else this.selected = on },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = ForgeType.Label, color = if (on) c.text else c.text2.copy(alpha = if (off) 0.45f else 1f), maxLines = 1)
+                Text(label, style = ForgeType.Label, color = if (on) c.onAccent else c.text2.copy(alpha = if (off) 0.45f else 1f), maxLines = 1)
             }
         }
     }
 }
 
-/** Primary ember button (".btn"), darkens while pressed. */
+/** Primary ember button (one per screen), darkens while pressed; [secondary] is the grey one. */
 @Composable
 fun ForgeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, secondary: Boolean = false, enabled: Boolean = true) {
     val c = ForgeTheme.colors
@@ -189,13 +188,12 @@ fun ForgeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     val pressed by interaction.collectIsPressedAsState()
     val bg = when {
         secondary -> c.surface2
-        pressed -> c.accentPressed
-        else -> c.accent
+        pressed -> c.emberPressed
+        else -> c.ember
     }
-    val fg = if (secondary) c.text else Color.White
+    val fg = if (secondary || !enabled) c.text else c.onEmber
     Row(
         modifier.height(52.dp).clip(ForgeShapes.Button).background(if (enabled) bg else c.border)
-            .let { if (secondary) it.border(1.dp, c.border, ForgeShapes.Button) else it }
             .clickable(enabled = enabled, interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

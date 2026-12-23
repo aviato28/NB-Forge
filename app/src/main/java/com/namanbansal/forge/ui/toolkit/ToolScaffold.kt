@@ -2,6 +2,14 @@ package com.namanbansal.forge.ui.toolkit
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.namanbansal.forge.ui.components.ListRow
+import com.namanbansal.forge.ui.screens.RoundIconButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -131,7 +139,7 @@ fun ToolScaffold(
     BackHandler(enabled = phase == ToolPhase.Running) { vm.cancel() }
 
     Column(modifier.fillMaxSize()) {
-        TopBar(title, onBack = onBack)
+        if (phase != ToolPhase.Result) TopBar(title, onBack = onBack)
         AnimatedContent(
             targetState = phase,
             transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
@@ -226,7 +234,8 @@ fun InputCard(inputs: List<PickedFile>, subtitle: String, onChange: () -> Unit) 
     val first = inputs.firstOrNull() ?: return
     ForgeCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBox(ForgeIcons.FileText, size = 44.dp, iconSize = 22.dp)
+            val kind = first.kind
+            Thumbnail(rememberFileThumb(first.uri, kind, first.size), kind, 44.dp, 56.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     if (inputs.size > 1) "${first.name} +${inputs.size - 1} more" else first.name,
@@ -235,7 +244,7 @@ fun InputCard(inputs: List<PickedFile>, subtitle: String, onChange: () -> Unit) 
                 if (subtitle.isNotEmpty()) Text(subtitle, style = ForgeType.Small, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(onClick = onChange).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                Text("Change", style = ForgeType.Label, color = c.accent)
+                Text("Change", style = ForgeType.Label, color = c.text)
             }
         }
     }
@@ -288,9 +297,20 @@ fun ErrorView(message: String, onRetry: () -> Unit, onBack: () -> Unit) {
     }
 }
 
-// ---- Result (mockup 05c) ---------------------------------------------------------------------------------------
+// ---- Result (mockup 07) ----------------------------------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The one number the result screen leads with, and the line under it. */
+internal fun resultHero(r: ToolResult): Pair<String, String> {
+    if (r.outputs.size > 1) return "${r.outputs.size} files" to listOfNotNull(r.detail ?: r.headline, formatBytes(r.afterSize)).joinToString(" · ")
+    val saved = r.savedBytes
+    if (saved != null && saved > 0 && r.beforeSize > 0 && saved * 20 >= r.beforeSize) {
+        return formatBytes(r.afterSize) to "was ${formatBytes(r.beforeSize)} · ${saved * 100 / r.beforeSize}% smaller"
+    }
+    val pages = r.detail?.let { Regex("^(\\d+) pages?\\b").find(it) }?.value
+    if (pages != null) return pages to "${r.headline} · ${formatBytes(r.afterSize)}"
+    return formatBytes(r.afterSize) to listOfNotNull(r.headline, r.detail).joinToString(" · ")
+}
+
 @Composable
 fun ResultView(
     result: ToolResult,
@@ -306,6 +326,7 @@ fun ResultView(
     val snack = rememberSnack()
     val scope = rememberCoroutineScope()
     val out = result.output
+    var menu by remember { mutableStateOf(false) }
 
     LaunchedEffect(result) { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
 
@@ -319,137 +340,82 @@ fun ResultView(
             }
         }
     }
-    val next = NextSuggestions.forOutput(result.kind, result.toolCode)
+    val next = NextSuggestions.forOutput(result.kind, result.toolCode).take(3)
+    val many = result.outputs.size > 1
+    val picked = PickedFile(out.uri, out.displayName, out.size, out.mime)
+    fun openWith() { if (!FileActions.openWith(context, out.uri, out.mime)) snack("No app found to open this file") }
+    val (hero, sub) = resultHero(result)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.size(96.dp).clip(CircleShape).background(c.tint), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(60.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
-                Icon(ForgeIcons.Check, null, tint = Color.White, modifier = Modifier.size(32.dp))
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Text(result.headline, style = ForgeType.BodyMedium.copy(fontWeight = FontWeight.SemiBold), color = c.text2)
-        Spacer(Modifier.height(6.dp))
-        val changed = result.outputs.size == 1 && result.beforeSize >= 0 && result.afterSize >= 0 && result.beforeSize != result.afterSize
-        if (changed) {
-            Text(
-                "${formatBytes(result.beforeSize)} → ${formatBytes(result.afterSize)}",
-                style = ForgeType.Display.copy(fontSize = 28.sp, lineHeight = 34.sp), color = c.accent, textAlign = TextAlign.Center,
-            )
-        } else {
-            Text(formatBytes(result.afterSize), style = ForgeType.Display.copy(fontSize = 28.sp, lineHeight = 34.sp), color = c.text)
-        }
-        val chip = savingsChip(result)
-        if (chip != null || result.detail != null) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                listOfNotNull(result.detail, chip).joinToString(" · "),
-                style = ForgeType.Label, color = c.accent, textAlign = TextAlign.Center,
-                modifier = Modifier.clip(ForgeShapes.Chip).background(c.tint).padding(horizontal = 12.dp, vertical = 7.dp),
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-        val many = result.outputs.size > 1
-        ForgeCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBox(if (many) ForgeIcons.Copy else ForgeIcons.FileText)
-                Column(Modifier.weight(1f)) {
-                    Text(if (many) "${result.outputs.size} files" else out.displayName, style = ForgeType.Item, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${formatBytes(result.afterSize)} · ${out.folder}", style = ForgeType.Small, color = c.text2)
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundIconButton(ForgeIcons.Close, "Done", onDone)
+            Spacer(Modifier.weight(1f))
+            Box {
+                RoundIconButton(ForgeIcons.More, "More", { menu = true })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface2) {
+                    DropdownMenuItem(text = { Text("Edit again") }, onClick = { menu = false; onEditAgain() })
+                    DropdownMenuItem(text = { Text("Another file") }, onClick = { menu = false; onNewFile() })
+                    if (!many) DropdownMenuItem(text = { Text("Open with…") }, onClick = { menu = false; openWith() })
                 }
             }
-            if (many) {
-                val c2 = ForgeTheme.colors
-                result.outputs.take(4).forEach { o ->
-                    Text(o.displayName, style = ForgeType.Small, color = c2.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 68.dp, end = 12.dp, bottom = 4.dp))
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val full = maxHeight
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = full).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val thumb = rememberFileThumb(out.uri, result.kind, out.size, 420)
+                Thumbnail(thumb, result.kind, 110.dp, 146.dp, corner = 8.dp)
+                Spacer(Modifier.height(14.dp))
+                Text(hero, style = ForgeType.Display, color = c.ember, textAlign = TextAlign.Center)
+                Text(sub, style = ForgeType.Small, color = c.text2, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(10.dp))
+                if (!many) Text(out.displayName, style = ForgeType.Item, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text("Saved in ${out.folder}", style = ForgeType.Small, color = c.text2)
+                if (many) {
+                    Spacer(Modifier.height(10.dp))
+                    result.outputs.take(4).forEach { o -> Text(o.displayName, style = ForgeType.Small, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    if (result.outputs.size > 4) Text("+ ${result.outputs.size - 4} more", style = ForgeType.Small, color = c.text2)
                 }
-                if (result.outputs.size > 4) Text("+ ${result.outputs.size - 4} more", style = ForgeType.Small, color = c2.text2, modifier = Modifier.padding(start = 68.dp, bottom = 10.dp))
-                else Spacer(Modifier.height(6.dp))
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        if (many) {
-            ForgeButton(
-                "Share all", icon = ForgeIcons.Share, modifier = Modifier.fillMaxWidth(),
-                onClick = { if (!FileActions.shareMultiple(context, result.outputs.map { it.uri }, out.mime, "${result.outputs.size} files from Forge")) snack("No app available to share these files") },
-            )
-            result.archive?.let { zip ->
-                Spacer(Modifier.height(8.dp))
-                ForgeButton(
-                    "Share ZIP (${zip.displayName})", icon = ForgeIcons.Archive, secondary = true, modifier = Modifier.fillMaxWidth(),
-                    onClick = { if (!FileActions.share(context, zip.uri, zip.mime, zip.displayName)) snack("No app available to share this file") },
-                )
-            }
-        } else {
-            ForgeButton(
-                "Share", icon = ForgeIcons.Share, modifier = Modifier.fillMaxWidth(),
-                onClick = { if (!FileActions.share(context, out.uri, out.mime, out.displayName)) snack("No app available to share this file") },
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ForgeButton("Save as", icon = ForgeIcons.Download, secondary = true, modifier = Modifier.weight(1f), onClick = { saveAs.launch(out.displayName) })
-                ForgeButton(
-                    "Open with", icon = ForgeIcons.Open, secondary = true, modifier = Modifier.weight(1f),
-                    onClick = { if (!FileActions.openWith(context, out.uri, out.mime)) snack("No app found to open this file") },
-                )
-            }
-            if (result.kind == FileKind.PDF && result.toolCode != "P40") {
-                Spacer(Modifier.height(8.dp))
-                ForgeButton(
-                    "Open in viewer", icon = ForgeIcons.Eye, secondary = true, modifier = Modifier.fillMaxWidth(),
-                    onClick = { onOpenTool("P40", listOf(PickedFile(out.uri, out.displayName, out.size, out.mime))) },
-                )
-            }
-        }
-        if (next.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth()) {
-                GroupLabel("Next", Modifier.padding(top = 24.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    next.forEach { t ->
-                        NextChip(t) {
-                            // Tools that take several files get the whole result; the rest get the first file.
-                            val files = (if (t.code in NextSuggestions.MULTI_INPUT) result.outputs else listOf(out)).map { PickedFile(it.uri, it.displayName, it.size, it.mime) }
-                            onOpenTool(t.code, files)
+                Spacer(Modifier.height(24.dp).weight(1f))
+                if (many) {
+                    ForgeButton(
+                        "Share all", icon = ForgeIcons.Share, modifier = Modifier.fillMaxWidth(),
+                        onClick = { if (!FileActions.shareMultiple(context, result.outputs.map { it.uri }, out.mime, "${result.outputs.size} files from Forge")) snack("No app available to share these files") },
+                    )
+                    result.archive?.let { zip ->
+                        Spacer(Modifier.height(8.dp))
+                        ForgeButton(
+                            "Share ZIP (${zip.displayName})", icon = ForgeIcons.Archive, secondary = true, modifier = Modifier.fillMaxWidth(),
+                            onClick = { if (!FileActions.share(context, zip.uri, zip.mime, zip.displayName)) snack("No app available to share this file") },
+                        )
+                    }
+                } else {
+                    ForgeButton(
+                        "Share", icon = ForgeIcons.Share, modifier = Modifier.fillMaxWidth(),
+                        onClick = { if (!FileActions.share(context, out.uri, out.mime, out.displayName)) snack("No app available to share this file") },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ForgeButton("Save as", icon = ForgeIcons.Download, secondary = true, modifier = Modifier.weight(1f), onClick = { saveAs.launch(out.displayName) })
+                        ForgeButton(
+                            "Open", icon = ForgeIcons.Open, secondary = true, modifier = Modifier.weight(1f),
+                            onClick = { if (result.kind == FileKind.PDF && result.toolCode != "P40") onOpenTool("P40", listOf(picked)) else openWith() },
+                        )
+                    }
+                }
+                if (next.isNotEmpty()) {
+                    GroupLabel("Next", Modifier.fillMaxWidth().padding(top = 8.dp))
+                    ForgeCard(Modifier.fillMaxWidth()) {
+                        next.forEachIndexed { i, t ->
+                            ListRow(t.shortLabel, icon = t.icon, showDivider = i < next.lastIndex, onClick = {
+                                // Tools that take several files get the whole result; the rest get the first file.
+                                val files = (if (t.code in NextSuggestions.MULTI_INPUT) result.outputs else listOf(out)).map { PickedFile(it.uri, it.displayName, it.size, it.mime) }
+                                onOpenTool(t.code, files)
+                            })
                         }
                     }
                 }
+                Spacer(Modifier.height(16.dp))
             }
         }
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            LinkButton("Edit again", onEditAgain)
-            LinkButton("Another file", onNewFile)
-            LinkButton("Done", onDone)
-        }
-        Spacer(Modifier.height(16.dp))
-    }
-}
-
-private fun savingsChip(r: ToolResult): String? {
-    if (r.outputs.size > 1) return null // parts are not a smaller version of one file
-    val saved = r.savedBytes ?: return null
-    if (saved <= 0 || r.beforeSize <= 0) return null
-    return "Saved ${formatBytes(saved)} (${(saved * 100 / r.beforeSize)}% smaller)"
-}
-
-@Composable
-private fun NextChip(tool: ToolDef, onClick: () -> Unit) {
-    val c = ForgeTheme.colors
-    Row(
-        Modifier.height(40.dp).clip(ForgeShapes.Chip).background(c.surface2).border(1.dp, c.border, ForgeShapes.Chip)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(tool.icon, null, tint = c.text, modifier = Modifier.size(16.dp))
-        Text(tool.shortLabel, style = ForgeType.Label, color = c.text)
-    }
-}
-
-@Composable
-private fun LinkButton(text: String, onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(onClick = onClick).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = ForgeType.Label, color = ForgeTheme.colors.accent)
     }
 }

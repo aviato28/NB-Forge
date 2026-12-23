@@ -42,9 +42,14 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The shipped APK is for phones: one ABI. (Debug keeps all of them so it still runs on emulators.)
+            ndk { abiFilters += "arm64-v8a" }
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
+
+    // PDFBox pulls in BouncyCastle, whose post-quantum parameter tables (4 MB) are never used by PDF encryption.
+    packaging { resources { excludes += "org/bouncycastle/pqc/**" } }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -88,7 +93,6 @@ dependencies {
     implementation(libs.mlkit.barcode)
     implementation(libs.zxing.core)
     implementation(libs.mlkit.subject)
-    implementation(libs.mlkit.selfie)
     implementation(libs.mlkit.face)
     implementation(libs.androidsvg)
     implementation(libs.media3.transformer)
