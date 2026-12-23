@@ -95,6 +95,9 @@ fun HomeScreen(
     onRemoveRecent: (RecentEntry) -> Unit,
     onSetInstruments: (List<String>) -> Unit,
     recentActions: RecentActions? = null,
+    nudge: Nudge? = null,
+    onNudge: (Nudge) -> Unit = {},
+    onDismissNudge: (Nudge) -> Unit = {},
 ) {
     val wide = LocalConfiguration.current.screenWidthDp >= 720
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
@@ -129,7 +132,17 @@ fun HomeScreen(
             }
         }
         val openButton: @Composable () -> Unit = {
-            ForgeButton("Open a file", onOpenFile, Modifier.fillMaxWidth().heightIn(min = 60.dp), icon = ForgeIcons.Plus)
+            Column {
+                ForgeButton("Open a file", onOpenFile, Modifier.fillMaxWidth().heightIn(min = 60.dp), icon = ForgeIcons.Plus)
+                if (nudge != null) {
+                    ForgeCard(Modifier.fillMaxWidth().padding(top = 12.dp), onClick = { onNudge(nudge) }) {
+                        Row(Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(nudge.text, style = ForgeType.Small, color = ForgeTheme.colors.text, modifier = Modifier.weight(1f))
+                            RoundIconButton(ForgeIcons.Close, "Dismiss tip", { onDismissNudge(nudge) })
+                        }
+                    }
+                }
+            }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             if (wide) {
@@ -223,6 +236,21 @@ fun BrowseScreen(pins: List<String>, onBack: () -> Unit, onTool: (String) -> Uni
                 }
             }
             item { Text("Long-press a tool to pin it.", style = ForgeType.Small, color = c.text2, modifier = Modifier.padding(top = 12.dp).semantics { contentDescription = "Pinning help" }) }
+        }
+    }
+}
+
+/** One helpful suggestion at a time, each shown until tapped or dismissed. */
+data class Nudge(val id: String, val text: String, val code: String = "", val file: RecentEntry? = null) {
+    companion object {
+        const val BIG_PDF = 10L * 1024 * 1024
+
+        fun pick(recents: List<RecentItem>, dismissed: Set<String>): Nudge? {
+            val last = recents.firstOrNull { it.exists }?.entry ?: return null
+            val big = if (last.mime == "application/pdf" && last.afterSize >= BIG_PDF && last.toolCode != "P9") {
+                Nudge("big:${last.uri}", "${last.name} is ${com.namanbansal.forge.core.formatBytes(last.afterSize)}. Tap to make it smaller.", "P9", last)
+            } else null
+            return listOfNotNull(big, Nudge("swap", "Long-press an instrument to swap it for another.")).firstOrNull { it.id !in dismissed }
         }
     }
 }

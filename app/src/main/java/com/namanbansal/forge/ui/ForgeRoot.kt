@@ -59,6 +59,7 @@ import com.namanbansal.forge.ui.screens.FilesScreen
 import com.namanbansal.forge.ui.screens.FirstRunSheet
 import com.namanbansal.forge.ui.screens.HomeScreen
 import com.namanbansal.forge.ui.screens.LicensesScreen
+import com.namanbansal.forge.ui.screens.Nudge
 import com.namanbansal.forge.ui.screens.OPENED
 import com.namanbansal.forge.ui.screens.RecentActions
 import com.namanbansal.forge.ui.screens.SearchScreen
@@ -68,7 +69,10 @@ import com.namanbansal.forge.ui.theme.ForgeTheme
 import com.namanbansal.forge.ui.toolkit.FileActionsSheet
 import com.namanbansal.forge.ui.toolkit.ForgeSnackbarHost
 import com.namanbansal.forge.ui.toolkit.LocalForgeSnackbar
+import com.namanbansal.forge.widget.RecentPdfWidget
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 object Routes {
@@ -158,10 +162,16 @@ fun ForgeRoot(
         val file = PickedFile(Uri.parse(e.uri), e.name, e.afterSize, e.mime)
         if (file.kind == FileKind.PDF) openToolWith("P40", listOf(file)) else chosen = listOf(file)
     }
+    val latest by app.recents.entries.collectAsStateWithLifecycle()
+    LaunchedEffect(latest) { withContext(Dispatchers.IO) { runCatching { RecentPdfWidget.refresh(context) } } }
     LaunchedEffect(launch) {
         if (launch != null) {
             onLaunchHandled()
-            if (launch == OPEN_FILE) openFile() else if (ToolRegistry.get(launch) != null) openTool(launch)
+            if (launch == OPEN_FILE) openFile()
+            else if (launch == RecentPdfWidget.RECENT_PDF) {
+                app.recents.load()
+                app.recents.entries.value.firstOrNull { it.mime == "application/pdf" }?.let(openRecent) ?: openFile()
+            } else if (ToolRegistry.get(launch) != null) openTool(launch)
         }
     }
 
@@ -190,6 +200,12 @@ fun ForgeRoot(
                         onRemoveRecent = removeWithUndo,
                         onSetInstruments = { scope.launch { app.settings.setInstruments(it) } },
                         recentActions = recentActions,
+                        nudge = Nudge.pick(recents, settings.dismissedNudges),
+                        onNudge = { n ->
+                            scope.launch { app.settings.dismissNudge(n.id) }
+                            n.file?.let { openToolWith(n.code, listOf(PickedFile(Uri.parse(it.uri), it.name, it.afterSize, it.mime))) }
+                        },
+                        onDismissNudge = { n -> scope.launch { app.settings.dismissNudge(n.id) } },
                     )
                 }
                 composable(Routes.RECENT) {

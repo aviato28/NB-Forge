@@ -63,6 +63,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- Share sheet: PDFs and images from other apps. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -126,6 +127,33 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
+        </service>
+
+        <receiver android:name=".widget.ScanWidget" android:exported="false" android:label="Scan QR">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_scan" />
+        </receiver>
+        <receiver android:name=".widget.TorchWidget" android:exported="false" android:label="Torch">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_torch" />
+        </receiver>
+        <receiver android:name=".widget.LevelWidget" android:exported="false" android:label="Level">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_level" />
+        </receiver>
+        <receiver android:name=".widget.CurrencyWidget" android:exported="false" android:label="Currency">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_currency" />
+        </receiver>
+        <receiver android:name=".widget.RecentPdfWidget" android:exported="false" android:label="Recent PDF">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent" />
+        </receiver>
+        <service android:name=".widget.ScanTileService" android:exported="true" android:icon="@drawable/ic_shortcut_scan" android:label="Scan QR" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".widget.MagnifierTileService" android:exported="true" android:icon="@drawable/ic_shortcut_level" android:label="Magnifier" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
 
         <receiver
