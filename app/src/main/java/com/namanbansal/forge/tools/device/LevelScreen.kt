@@ -140,7 +140,7 @@ fun LevelScreen(host: ToolHost) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val value = LevelMath.tenths(if (mode == 0) total else edge)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tilt ${LevelMath.tenths(total)}" }) {
-                Text("$value°", style = ForgeType.Display.copy(fontSize = 72.sp, lineHeight = 80.sp), color = c.ember)
+                Text(value, style = ForgeType.Display.copy(fontSize = 72.sp, lineHeight = 80.sp), color = c.ember)
                 Text(
                     when {
                         locked -> "Held · tap Release"
