@@ -113,6 +113,7 @@ class CompressBenchmarkTest {
             }
             table.append("%-12s %9d %12d %10d %10d %10d  %.3f/%.3f/%.3f\n".format(src.name, src.length(), goal.before, sizes[0], sizes[1], sizes[2], scores[0], scores[1], scores[2]))
             if (sizes[1] > src.length() * (1 - goal.minSaved)) failures += "${src.name}: balanced ${sizes[1]} of ${src.length()}, wanted ${(goal.minSaved * 100).toInt()}% off"
+            if (sizes[0] > sizes[1] || sizes[1] > sizes[2]) failures += "${src.name}: sizes out of order (Smaller, Balanced, Sharper) $sizes"
             if (sizes[1] > goal.before) failures += "${src.name}: worse than the old engine (${sizes[1]} > ${goal.before})"
             if (scores[1] < 0.90) failures += "${src.name}: balanced looks too different (${scores[1]})"
         }

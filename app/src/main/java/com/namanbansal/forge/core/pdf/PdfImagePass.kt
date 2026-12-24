@@ -220,26 +220,43 @@ object PdfImagePass {
         if (!dct && !opts.reencodeLossless && !opts.gray && scale >= 1f) return null
 
         try {
-            val tw = maxOf(1, (w * scale).toInt()); val th = maxOf(1, (h * scale).toInt())
-            var bmp = ImageDecoder.decode(s, space, tw, th) ?: return null
-            bmp = resize(bmp, tw, th, opts.gray)
-            val px = IntArray(tw * th).also { bmp.getPixels(it, 0, tw, 0, 0, tw, th) }
-            val neutral = opts.gray || comps == 1 || ImageQuality.isNeutral(px)
-
-            val base = if (dct) {
-                jpegCandidate(bmp, neutral, opts)
-            } else {
-                val flat = ImageQuality.flatness(px, tw, th)
-                val candidates = ArrayList<Encoded>(3)
-                if (flat > 0.35f || !opts.reencodeLossless) candidates += LosslessImage.candidates(px, tw, th, neutral, opts.ssim)
-                if (opts.reencodeLossless || candidates.isEmpty()) {
-                    // Flat graphics ring badly as JPEG, so they are held to a much higher standard.
-                    jpegCandidate(bmp, neutral, if (flat > 0.35f) opts.strict() else opts).let { if (flat <= 0.35f || it.passed) candidates += it }
+            /** The picture encoded at [at] times its size; the flag says whether it is flat graphics. */
+            fun encodeAt(at: Float): Pair<Encoded, Boolean>? {
+                val tw = maxOf(1, (w * at).toInt()); val th = maxOf(1, (h * at).toInt())
+                var bmp = ImageDecoder.decode(s, space, tw, th) ?: return null
+                bmp = resize(bmp, tw, th, opts.gray)
+                val px = IntArray(tw * th).also { bmp.getPixels(it, 0, tw, 0, 0, tw, th) }
+                val neutral = opts.gray || comps == 1 || ImageQuality.isNeutral(px)
+                var flat = 0f
+                val best = if (dct) {
+                    jpegCandidate(bmp, neutral, opts)
+                } else {
+                    flat = ImageQuality.flatness(px, tw, th)
+                    val candidates = ArrayList<Encoded>(3)
+                    if (flat > 0.35f || !opts.reencodeLossless) candidates += LosslessImage.candidates(px, tw, th, neutral, opts.ssim)
+                    if (opts.reencodeLossless || candidates.isEmpty()) {
+                        // Flat graphics ring badly as JPEG, so they are held to a much higher standard.
+                        jpegCandidate(bmp, neutral, if (flat > 0.35f) opts.strict() else opts).let { if (flat <= 0.35f || it.passed) candidates += it }
+                    }
+                    candidates.minByOrNull { it.data.size }
                 }
-                candidates.minByOrNull { it.data.size }
+                bmp.recycle()
+                return best?.let { it to (flat > 0.35f) }
             }
-            bmp.recycle()
-            if (base == null) return null
+
+            var (base, flat) = encodeAt(scale) ?: return null
+            var used = scale
+            // Resampling flat graphics adds in-between colours that can pack worse than the sharper original, so the
+            // gentler resolutions compete too. This also keeps "Smaller" from ever coming out bigger than "Balanced".
+            if (!dct && scale < 1f) {
+                val gentler = CompressLevel.entries.map { scaleFor(w, h, image, ImageOptions(targetDpi = it.strength.dpi)) }
+                    .filter { it > scale }.plus(1f).distinct()
+                for (at in gentler) {
+                    val (other, otherFlat) = encodeAt(at) ?: continue
+                    if ((flat || otherFlat) && other.data.size < base.data.size) { base = other; used = at }
+                }
+            }
+            val tw = base.width; val th = base.height
 
             // Soft mask: drop it when it is fully opaque, otherwise shrink it alongside the picture.
             var newMask: COSStream? = smask
@@ -247,7 +264,7 @@ object PdfImagePass {
 
             val before = cost(s)
             val after = base.data.size.toLong() + (newMask?.length ?: 0L)
-            val worthIt = !opts.onlyIfSmaller || wantGray || if (scale < 1f) after < before else after < before * 0.9
+            val worthIt = !opts.onlyIfSmaller || wantGray || if (used < 1f) after < before else after < before * 0.9
             if (!worthIt) {
                 // The picture stays, but a smaller mask on its own is still a saving.
                 if (smask != null && newMask !== smask && (newMask == null || newMask.length < smask.length)) {
