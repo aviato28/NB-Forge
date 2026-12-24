@@ -19,6 +19,7 @@ import com.namanbansal.forge.tools.ToolHost
 import com.namanbansal.forge.ui.components.ForgeButton
 import com.namanbansal.forge.ui.components.InfoNote
 import com.namanbansal.forge.ui.icons.ForgeIcons
+import com.namanbansal.forge.ui.toolkit.HoldReadout
 import com.namanbansal.forge.ui.toolkit.KeepScreenOn
 import com.namanbansal.forge.ui.toolkit.Readout
 import com.namanbansal.forge.ui.toolkit.StatRow
@@ -55,7 +56,7 @@ fun VibrationScreen(host: ToolHost) {
             SensorMissing("accelerometer", icon = ForgeIcons.Pulse)
             return@ToolFrame
         }
-        Readout("%.3f".format(java.util.Locale.US, abs(current)), "m/s² beyond gravity", size = 48)
+        HoldReadout("%.3f".format(java.util.Locale.US, abs(current)), "m/s² beyond gravity", size = 48)
         LineGraph(ring.snapshot(), -scale, scale, capacity = HISTORY, centerLine = true, version = version, height = 180.dp)
         StatRow("Peak hold" to "%.3f g".format(java.util.Locale.US, peakG), "Intensity" to numeral)
         Readout(VibrationMath.describe(numeral), "Modified Mercalli style estimate", size = 18, modifier = Modifier)

@@ -191,7 +191,7 @@ Design decisions from sign-off (defaults taken, owner can still change):
 - [x] Files screen folded into Recent (search + filters); Undo toasts instead of confirmations
 - [x] Real first-page/thumbnail previews in Recent, viewer and Merge
 - [x] Orange only for the primary action, brand mark and hero number; monochrome list icons; 3 surface levels; 2 type sizes + display
-- [ ] APK under 40 MB: arm64-only, download big fonts on demand, Play-services ML Kit models where available, trim unused PDFBox/Media3
+- [x] APK under 40 MB: 156 MB → 15 MB (release, arm64-only; signature fonts downloaded on demand; Play-services ML Kit; bundled selfie model dropped)
 - [x] Currency: open.er-api.com (main) + fawazahmed0 currency-api (backup) + ECB fallback; IndiGo-destination currency test; INR-first picker with search and recents; per-rate source/date; offline full set; licences
 
 ## R3-2 File-first + share sheet + smart search
@@ -209,12 +209,12 @@ Design decisions from sign-off (defaults taken, owner can still change):
 
 ## R3-4 Delight layer
 - [ ] Instruments full-screen, one-handed, big readout, haptics, hold-to-freeze
-  - Done for Level (mockup 09: hold, haptics, press-and-hold to zero). Other instruments unchanged.
+  - Done: Level (mockup 09: hold, haptics, press-and-hold to zero); tap-to-hold on Sound, Light and Vibration; Compass keeps its heading lock. Not done: a full redesign of the other instruments.
 - [x] Widgets (Scan, Torch, Level, Currency, Recent PDF); Quick Settings tiles (Scan QR, Magnifier); app-icon shortcuts
 - [ ] Motion (spring tick, count-down numbers, page fly-in), predictive back, edge-to-edge, haptics, tablet/foldable two-pane
-  - Done: screen transitions, predictive back, edge-to-edge, key haptics, two-pane Home on wide screens. Not done: count-down numbers, page fly-in.
+  - Done: screen transitions, count-down on the result number, predictive back, edge-to-edge, key haptics, two-pane Home on wide screens. Not done: page fly-in, spring tick.
 - [ ] Smart nudges (one at a time); batch everywhere; first-run single question
-  - Done: one-at-a-time tips on Home and the first-run question. Batch is only what tools already offered.
+  - Done: one-at-a-time tips on Home, the first-run question, batch on photos (compress, resize, convert, strip) from a multi-selection. Not done: batch PDF compress.
 
 ## R3-5 Compressor rebuild (owner: online sites beat Forge)
 Why it is weak today (PdfImagePass / PdfCompressor):

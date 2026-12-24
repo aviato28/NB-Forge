@@ -9,6 +9,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -181,6 +182,24 @@ fun Readout(value: String, caption: String, modifier: Modifier = Modifier, size:
         )
         Text(caption, style = ForgeType.Small, color = c.text2)
     }
+}
+
+/**
+ * A [Readout] you can freeze: tap the number to hold it (with a tick), tap again to go live. For meters you read
+ * after the moment has passed.
+ */
+@Composable
+fun HoldReadout(value: String, caption: String, size: Int = 56, emphasised: Boolean = false) {
+    var held by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val haptics = rememberHaptics()
+    Readout(
+        held ?: value, if (held != null) "Held · tap to release" else "$caption · tap to hold",
+        modifier = Modifier.clickable(onClickLabel = if (held == null) "Hold reading" else "Release reading") {
+            held = if (held == null) value else null
+            haptics.tick()
+        },
+        size = size, emphasised = emphasised,
+    )
 }
 
 /** Row of equal-weight children (stat triplets such as min / avg / max). */

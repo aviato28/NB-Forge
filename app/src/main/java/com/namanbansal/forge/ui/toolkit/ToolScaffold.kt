@@ -345,6 +345,11 @@ fun ResultView(
     val picked = PickedFile(out.uri, out.displayName, out.size, out.mime)
     fun openWith() { if (!FileActions.openWith(context, out.uri, out.mime)) snack("No app found to open this file") }
     val (hero, sub) = resultHero(result)
+    // When the file got smaller, the number counts down from the old size to the new one.
+    val countsDown = hero == formatBytes(result.afterSize) && result.beforeSize > result.afterSize && result.afterSize > 0
+    val count = remember(result) { androidx.compose.animation.core.Animatable(if (countsDown) 0f else 1f) }
+    LaunchedEffect(result) { count.animateTo(1f, tween(600)) }
+    val heroNow = if (count.value >= 1f) hero else formatBytes(result.beforeSize + ((result.afterSize - result.beforeSize) * count.value).toLong())
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -365,7 +370,7 @@ fun ResultView(
                 val thumb = rememberFileThumb(out.uri, result.kind, out.size, 420)
                 Thumbnail(thumb, result.kind, 110.dp, 146.dp, corner = 8.dp)
                 Spacer(Modifier.height(14.dp))
-                Text(hero, style = ForgeType.Display, color = c.ember, textAlign = TextAlign.Center)
+                Text(heroNow, style = ForgeType.Display, color = c.ember, textAlign = TextAlign.Center)
                 Text(sub, style = ForgeType.Small, color = c.text2, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
                 if (!many) Text(out.displayName, style = ForgeType.Item, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)

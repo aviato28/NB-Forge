@@ -22,7 +22,7 @@ import com.namanbansal.forge.tools.ToolHost
 import com.namanbansal.forge.ui.components.InfoNote
 import com.namanbansal.forge.ui.icons.ForgeIcons
 import com.namanbansal.forge.ui.theme.ForgeTheme
-import com.namanbansal.forge.ui.toolkit.Readout
+import com.namanbansal.forge.ui.toolkit.HoldReadout
 import com.namanbansal.forge.ui.toolkit.StatRow
 import com.namanbansal.forge.ui.toolkit.ToolFrame
 import kotlin.math.log10
@@ -47,7 +47,7 @@ fun LightScreen(host: ToolHost) {
             return@ToolFrame
         }
         val shown = if (lux.isNaN()) "--" else LightRef.format(lux)
-        Readout(shown, if (lux.isNaN()) "Waiting for the sensor" else "lux · " + LightRef.describe(lux), size = 64, emphasised = true)
+        HoldReadout(shown, if (lux.isNaN()) "Waiting for the sensor" else "lux · " + LightRef.describe(lux), size = 64, emphasised = true)
         // Log bar from 0.1 lx to 100,000 lx.
         Canvas(Modifier.fillMaxWidth().height(14.dp)) {
             drawRoundRect(c.surface2, Offset.Zero, Size(size.width, size.height), CornerRadius(size.height / 2))
