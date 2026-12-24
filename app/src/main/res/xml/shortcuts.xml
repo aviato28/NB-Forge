@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="open" android:enabled="true" android:icon="@drawable/ic_shortcut_file" android:shortcutShortLabel="@string/shortcut_open">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.namanbansal.forge" android:targetClass="com.namanbansal.forge.MainActivity">
+            <extra android:name="forge.launch" android:value="open_file" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="scan" android:enabled="true" android:icon="@drawable/ic_shortcut_scan" android:shortcutShortLabel="@string/shortcut_scan">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.namanbansal.forge" android:targetClass="com.namanbansal.forge.MainActivity">
+            <extra android:name="forge.launch" android:value="D8" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="torch" android:enabled="true" android:icon="@drawable/ic_tile_torch" android:shortcutShortLabel="@string/shortcut_torch">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.namanbansal.forge" android:targetClass="com.namanbansal.forge.MainActivity">
+            <extra android:name="forge.launch" android:value="D6" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="currency" android:enabled="true" android:icon="@drawable/ic_shortcut_currency" android:shortcutShortLabel="@string/shortcut_currency">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.namanbansal.forge" android:targetClass="com.namanbansal.forge.MainActivity">
+            <extra android:name="forge.launch" android:value="U2" />
+        </intent>
+    </shortcut>
+</shortcuts>

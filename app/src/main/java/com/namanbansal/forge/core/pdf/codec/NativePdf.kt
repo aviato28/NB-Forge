@@ -6,11 +6,11 @@ import java.io.File
 
 /** Loads libforgepdf (qpdf + MozJPEG). Devices without it (non-arm64) use the Java fallbacks. */
 object NativePdf {
-    val available: Boolean by lazy {
-        // Unit tests run on the host JVM and pass the path of a host build of the same sources.
-        val host = System.getProperty("forge.nativepdf")
-        runCatching { if (host != null) System.load(host) else System.loadLibrary("forgepdf") }.isSuccess
-    }
+    // Unit tests run on the host JVM and pass the path of a host build of the same sources.
+    val available: Boolean by lazy { load(System.getProperty("forge.nativepdf")) }
+
+    /** False, never a crash, when the library is missing or won't load (UnsatisfiedLinkError). */
+    internal fun load(path: String?): Boolean = runCatching { if (path != null) System.load(path) else System.loadLibrary("forgepdf") }.isSuccess
 }
 
 /** Lossless structural optimisation with qpdf: object streams, level-9 Flate, unused resources, linearisation. */

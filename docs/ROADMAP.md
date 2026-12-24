@@ -158,8 +158,8 @@ Investigation: ContentScan marks text uneditable for Type 3, vertical, invisible
 - [x] Final gradle gate (test, assemble, lint, R8)
 
 ## Next build: CI hardening (owner-approved)
-- [ ] Run EveryToolSmokeTest only on PRs, not on the main release build.
-- [ ] Cache the Robolectric android-all jars in CI (actions/cache on ~/.m2 robolectric), so a download blip cannot fail a release.
+- [x] Run EveryToolSmokeTest only on PRs, not on the main release build.
+- [x] Cache the Robolectric android-all jars in CI (actions/cache on ~/.m2 robolectric), so a download blip cannot fail a release.
 
 # Round 3: Redesign ("fewer, deeper, file-first") — owner-approved 2026-12-23
 Order: R3-0 mockups (done) → build R3-1 … R3-5, each screen matching docs/mockups-r3. Builds start when the owner says go.
@@ -186,31 +186,35 @@ Design decisions from sign-off (defaults taken, owner can still change):
 - Mockup sizes are illustrative; the R3-5 benchmark decides the real numbers
 
 ## R3-1 Cleanup and size cut
-- [ ] Hide everything not built (Workflows, Linearise label, viewer coming-soon); remove tool counts
-- [ ] Developer toggle behind 7 taps on the version; byline only on splash, About and site
-- [ ] Files screen folded into Recent (search + filters); Undo toasts instead of confirmations
-- [ ] Real first-page/thumbnail previews in Recent, viewer and Merge
-- [ ] Orange only for the primary action, brand mark and hero number; monochrome list icons; 3 surface levels; 2 type sizes + display
-- [ ] APK under 40 MB: arm64-only, download big fonts on demand, Play-services ML Kit models where available, trim unused PDFBox/Media3
-- [ ] Currency: open.er-api.com (main) + fawazahmed0 currency-api (backup) + ECB fallback; IndiGo-destination currency test; INR-first picker with search and recents; per-rate source/date; offline full set; licences
+- [x] Hide everything not built (Workflows, Linearise label, viewer coming-soon); remove tool counts
+- [x] Developer toggle behind 7 taps on the version; byline only on splash, About and site
+- [x] Files screen folded into Recent (search + filters); Undo toasts instead of confirmations
+- [x] Real first-page/thumbnail previews in Recent, viewer and Merge
+- [x] Orange only for the primary action, brand mark and hero number; monochrome list icons; 3 surface levels; 2 type sizes + display
+- [x] APK under 40 MB: 156 MB → 15 MB (release, arm64-only; signature fonts downloaded on demand; Play-services ML Kit; bundled selfie model dropped)
+- [x] Currency: open.er-api.com (main) + fawazahmed0 currency-api (backup) + ECB fallback; IndiGo-destination currency test; INR-first picker with search and recents; per-rate source/date; offline full set; licences
 
 ## R3-2 File-first + share sheet + smart search
-- [ ] Open/share/pick any file → only the actions that fit it; Browse all becomes secondary
-- [ ] Share-sheet entry straight into file actions
-- [ ] Search synonyms ("make smaller", "join", "shrink video"), inline answers, acts on most recent file
+- [x] Open/share/pick any file → only the actions that fit it; Browse all becomes secondary
+- [x] Share-sheet entry straight into file actions
+- [x] Search synonyms ("make smaller", "join", "shrink video"), inline answers, acts on most recent file
 
 ## R3-3 Fewer, deeper tools (72 → ~35 on the surface)
 - [ ] Compress & clean (Compress, Optimise, Repair, Flatten, Sanitise, Grayscale)
-- [ ] Pages in the viewer (Rotate, Extract, Insert, Split, Page manager, N-up)
-- [ ] Password (Protect + Unlock); Stamp (Watermark + Page numbers/Bates); Document info (Bookmarks, Links, Metadata)
-- [ ] Image details (Base64, Strip EXIF, Colour picker); Zip as an action on any selection
-- [ ] All PDF tools reachable as actions on the open document; search still deep-links every old tool name
+  - Done: old entry points route to the single P9 tool (`ToolHost.entry` says which one was asked for). The merged screen belongs to the compressor rebuild.
+- [x] Pages in the viewer (Rotate, Extract, Insert, Split, Page manager, N-up) (viewer "Pages" opens the page grid, with Split, Insert, Rotate and Print layout beside it)
+- [x] Password (Protect + Unlock); Stamp (Watermark + Page numbers/Bates); Document info (Bookmarks, Links, Metadata)
+- [x] Image details (Base64, Strip EXIF, Colour picker); Zip as an action on any selection
+- [x] All PDF tools reachable as actions on the open document; search still deep-links every old tool name
 
 ## R3-4 Delight layer
 - [ ] Instruments full-screen, one-handed, big readout, haptics, hold-to-freeze
-- [ ] Widgets (Scan, Torch, Level, Currency, Recent PDF); Quick Settings tiles (Scan QR, Magnifier); app-icon shortcuts
+  - Done: Level (mockup 09: hold, haptics, press-and-hold to zero); tap-to-hold on Sound, Light and Vibration; Compass keeps its heading lock. Not done: a full redesign of the other instruments.
+- [x] Widgets (Scan, Torch, Level, Currency, Recent PDF); Quick Settings tiles (Scan QR, Magnifier); app-icon shortcuts
 - [ ] Motion (spring tick, count-down numbers, page fly-in), predictive back, edge-to-edge, haptics, tablet/foldable two-pane
+  - Done: screen transitions, count-down on the result number, predictive back, edge-to-edge, key haptics, two-pane Home on wide screens. Not done: page fly-in, spring tick.
 - [ ] Smart nudges (one at a time); batch everywhere; first-run single question
+  - Done: one-at-a-time tips on Home, the first-run question, batch on photos (compress, resize, convert, strip) from a multi-selection. Not done: batch PDF compress.
 
 ## R3-5 Compressor rebuild (owner: online sites beat Forge)
 Why it is weak today (PdfImagePass / PdfCompressor):

@@ -6,4 +6,8 @@
     <string name="video_channel">Video and audio jobs</string>
     <string name="video_cancel">Cancel</string>
     <string name="timer_channel_alarm">Timer finished</string>
+    <string name="shortcut_open">Open a file</string>
+    <string name="shortcut_scan">Scan QR</string>
+    <string name="shortcut_torch">Torch</string>
+    <string name="shortcut_currency">Currency</string>
 </resources>

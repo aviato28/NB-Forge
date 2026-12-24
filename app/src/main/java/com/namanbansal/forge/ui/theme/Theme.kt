@@ -8,13 +8,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.namanbansal.forge.data.ThemeMode
 
 object ForgeShapes {
-    val Card = RoundedCornerShape(20.dp)
-    val Button = RoundedCornerShape(14.dp)
+    val Card = RoundedCornerShape(16.dp)
+    val Button = RoundedCornerShape(16.dp)
     val Chip = RoundedCornerShape(14.dp)
     val Search = RoundedCornerShape(18.dp)
     val IconBox = RoundedCornerShape(14.dp)
@@ -35,8 +34,8 @@ fun ForgeTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Un
     val c = if (dark) DarkForgeColors else LightForgeColors
     val scheme = if (dark) {
         darkColorScheme(
-            primary = c.accent, onPrimary = Color.White, primaryContainer = c.tint, onPrimaryContainer = c.accent,
-            secondary = c.accent, onSecondary = Color.White,
+            primary = c.accent, onPrimary = c.onAccent, primaryContainer = c.tint, onPrimaryContainer = c.accent,
+            secondary = c.accent, onSecondary = c.onAccent,
             background = c.bg, onBackground = c.text, surface = c.surface, onSurface = c.text,
             surfaceVariant = c.surface2, onSurfaceVariant = c.text2, surfaceContainer = c.surface,
             surfaceContainerLow = c.surface, surfaceContainerHigh = c.surface2, surfaceContainerHighest = c.surface2,
@@ -44,8 +43,8 @@ fun ForgeTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Un
         )
     } else {
         lightColorScheme(
-            primary = c.accent, onPrimary = Color.White, primaryContainer = c.tint, onPrimaryContainer = c.accent,
-            secondary = c.accent, onSecondary = Color.White,
+            primary = c.accent, onPrimary = c.onAccent, primaryContainer = c.tint, onPrimaryContainer = c.accent,
+            secondary = c.accent, onSecondary = c.onAccent,
             background = c.bg, onBackground = c.text, surface = c.surface, onSurface = c.text,
             surfaceVariant = c.surface2, onSurfaceVariant = c.text2, surfaceContainer = c.surface,
             surfaceContainerLow = c.surface, surfaceContainerHigh = c.surface2, surfaceContainerHighest = c.surface2,

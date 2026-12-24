@@ -137,6 +137,6 @@ fun TallyScreen(host: ToolHost, vm: TallyViewModel = viewModel()) {
 private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, primary: Boolean, onClick: () -> Unit) {
     val c = ForgeTheme.colors
     Box(Modifier.size(64.dp).background(if (primary) c.accent else c.surface2, CircleShape).clickable(onClick = onClick).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = if (primary) Color.White else c.text, modifier = Modifier.size(28.dp))
+        Icon(icon, null, tint = if (primary) c.onAccent else c.text, modifier = Modifier.size(28.dp))
     }
 }

@@ -29,10 +29,28 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # qpdf + MozJPEG are built from source: the NDK for the APK, the runner's cmake, g++ and zlib for the unit tests.
+      - name: Native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ zlib1g-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+
       - uses: gradle/actions/setup-gradle@v6
 
+      # Robolectric fetches its android-all jars at test time; cache them so a download blip cannot fail a build.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
+      # EveryToolSmokeTest is slow and already gated on the pull request, so the push-to-main (release) run skips it.
       - name: Unit tests + debug APK + lint
-        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug lintDebug minifyReleaseWithR8
+        run: >-
+          ./gradlew --stacktrace testDebugUnitTest assembleDebug lintDebug minifyReleaseWithR8
+          ${{ github.event_name != 'pull_request' && '-PskipEveryToolSmoke' || '' }}
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
@@ -66,6 +84,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      # qpdf + MozJPEG are built from source: the NDK for the APK, the runner's cmake, g++ and zlib for the unit tests.
+      - name: Native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ zlib1g-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
 
       - uses: gradle/actions/setup-gradle@v6
 
@@ -122,7 +147,8 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.prerelease }}" = "true" ]; then
             extra="--prerelease"
           fi
-          gh release create "v${{ steps.ver.outputs.name }}" "forge-${{ steps.ver.outputs.name }}.apk" \
+          # fonts-remote/ is downloaded by the app on demand from releases/latest/download/.
+          gh release create "v${{ steps.ver.outputs.name }}" "forge-${{ steps.ver.outputs.name }}.apk" fonts-remote/*.ttf \
             --target "${{ github.sha }}" \
             --title "Forge ${{ steps.ver.outputs.name }}" \
             --notes-file notes.md $extra

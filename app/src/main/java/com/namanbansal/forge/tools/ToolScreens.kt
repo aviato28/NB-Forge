@@ -18,6 +18,8 @@ class ToolHost(
     val tool: ToolDef,
     val onBack: () -> Unit,
     val onOpenTool: (code: String, files: List<PickedFile>) -> Unit = { _, _ -> },
+    /** The entry point the user chose (an absorbed tool's code when this screen is its parent), so a merged screen can preselect. */
+    val entry: String = tool.code,
 )
 
 /**
@@ -76,7 +78,7 @@ object ToolScreens {
         "P23" to { host -> com.namanbansal.forge.tools.pdf.MetadataScreen(host) },
         "P11" to { host -> com.namanbansal.forge.tools.pdf.FlattenScreen(host) },
         "P12" to { host -> com.namanbansal.forge.tools.pdf.RepairScreen(host) },
-        "P29" to { host -> com.namanbansal.forge.tools.pdf.ProtectScreen(host) },
+        "P29" to { host -> com.namanbansal.forge.tools.pdf.PasswordScreen(host) },
         "P30" to { host -> com.namanbansal.forge.tools.pdf.UnlockScreen(host) },
         "P9" to { host -> com.namanbansal.forge.tools.pdf.CompressScreen(host) },
         "P10" to { host -> com.namanbansal.forge.tools.pdf.GrayscaleScreen(host) },

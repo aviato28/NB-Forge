@@ -192,9 +192,9 @@ private fun Planner(zones: List<String>, home: ZoneId) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("%02d".format(cell.localHour), style = ForgeType.Tiny, color = when (cell.kind) { HourKind.WORK -> androidx.compose.ui.graphics.Color.White; HourKind.AWAKE -> c.text; HourKind.NIGHT -> c.text2 })
+                                Text("%02d".format(cell.localHour), style = ForgeType.Tiny, color = when (cell.kind) { HourKind.WORK -> c.onAccent; HourKind.AWAKE -> c.text; HourKind.NIGHT -> c.text2 })
                                 if (cell.dayShift != 0) Text(if (cell.dayShift > 0) "+${cell.dayShift}d" else "${cell.dayShift}d", style = ForgeType.Tiny.copy(fontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp)), color = c.text2)
-                                else if (common1) Box(Modifier.size(4.dp).background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(2.dp)))
+                                else if (common1) Box(Modifier.size(4.dp).background(c.onAccent, RoundedCornerShape(2.dp)))
                             }
                         }
                     }

@@ -128,7 +128,7 @@ class VideoToolsScreenshotTest {
         ready(vm)
         vm.start(); compose.pumpUntil { vm.phase.value == ToolPhase.Result }
         assertEquals("Movies/Forge", vm.result.value!!.output.folder)
-        compose.onNodeWithText("Video compressed").assertIsDisplayed()
+        compose.onNodeWithText("Share").assertIsDisplayed()
         compose.captureBoth("video-compress-result", flip)
     }
 

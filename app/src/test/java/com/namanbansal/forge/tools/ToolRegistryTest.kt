@@ -65,8 +65,29 @@ class ToolRegistryTest {
     }
 
     @Test fun toolCountMatchesRegistry() {
-        assertTrue(ToolRegistry.all.size > 80)
+        assertTrue("unbuilt tools are hidden", ToolRegistry.all.all { it.status == ToolStatus.Available })
+        assertTrue("absorbed tools leave the surface", ToolRegistry.surfaced.size < ToolRegistry.all.size - 15)
         assertEquals(ToolRegistry.all.size, ToolRegistry.all.map { it.code }.toSet().size)
+    }
+
+    @Test fun oldEntryPointsReachTheirNewHome() {
+        for (code in listOf("P10", "P11", "P13")) assertEquals("P9", ToolRegistry.route(code))
+        for (code in listOf("P12", "P14")) assertEquals(code, ToolRegistry.route(code))
+        assertEquals("P29", ToolRegistry.route("P30"))
+        assertEquals("P4", ToolRegistry.route("P4"))
+        ToolRegistry.all.mapNotNull { it.parent }.forEach { assertNull("$it must be on the surface", ToolRegistry.get(it)!!.parent) }
+    }
+
+    @Test fun everyOldNameStillFindsItsTool() {
+        val old = mapOf("Page manager" to "P3", "Compress" to "P9", "Grayscale" to "P10", "Flatten" to "P11", "Repair" to "P12", "Sanitise" to "P13", "Optimise" to "P14",
+            "Watermark" to "P20", "Page numbers" to "P21", "Metadata" to "P23", "Bookmarks" to "P22", "Unlock" to "P30", "Protect" to "P29", "Strip EXIF" to "I5", "Base64" to "I11")
+        old.forEach { (name, code) -> assertTrue("$name should find $code", ToolSearch.search(name).take(6).any { it.tool.code == code }) }
+    }
+
+    @Test fun plainWordsFindTheTool() {
+        assertEquals("P9", ToolSearch.search("make smaller").first().tool.code)
+        assertEquals("P1", ToolSearch.search("join").first().tool.code)
+        assertEquals("V2", ToolSearch.search("shrink video").first().tool.code)
     }
 
     @Test fun pinRules() {

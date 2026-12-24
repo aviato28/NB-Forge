@@ -90,7 +90,7 @@ fun StrengthMeter(password: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProtectScreen(host: ToolHost, vm: ProtectViewModel = viewModel()) {
+fun ProtectScreen(host: ToolHost, vm: ProtectViewModel = viewModel(), header: @Composable () -> Unit = {}) {
     val user by vm.user.collectAsStateWithLifecycle(); val confirm by vm.confirm.collectAsStateWithLifecycle()
     val owner by vm.owner.collectAsStateWithLifecycle(); val bits by vm.permBits.collectAsStateWithLifecycle()
     val problem = run { vm.permissions(bits); vm.problem() }
@@ -98,6 +98,7 @@ fun ProtectScreen(host: ToolHost, vm: ProtectViewModel = viewModel()) {
         host, vm, "Choose a PDF to protect", "Protect",
         actionEnabled = problem == null, actionHint = problem, showProtectionNote = false,
     ) { s, _ ->
+        header()
         if (s.wasEncrypted) InfoNote("This file already has a password. The new settings replace it.", Modifier.padding(bottom = 8.dp))
         GroupLabel("Password to open")
         PasswordField(user, vm::setUser, "Password (leave empty for none)")
@@ -135,8 +136,9 @@ class UnlockViewModel(application: Application, saved: SavedStateHandle) : PdfTr
 }
 
 @Composable
-fun UnlockScreen(host: ToolHost, vm: UnlockViewModel = viewModel()) {
+fun UnlockScreen(host: ToolHost, vm: UnlockViewModel = viewModel(), header: @Composable () -> Unit = {}) {
     PdfToolScreen(host, vm, "Choose a PDF to unlock", "Unlock", showProtectionNote = false) { s, _ ->
+        header()
         val p = s.protection
         when {
             !s.wasEncrypted -> InfoNote("This PDF has no password and no restrictions, so there is nothing to remove.")

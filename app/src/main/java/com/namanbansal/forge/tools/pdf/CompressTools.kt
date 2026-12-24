@@ -93,6 +93,23 @@ class CompressViewModel(application: Application, saved: SavedStateHandle) : Pdf
     private var estJob: Job? = null
     private var lastOutput: Uri? = null
     private var splitting = false
+    /** The entry point this screen was opened from (P10, P11, P13 preselect their option; anything else is plain Compress). */
+    private val entryState get() = saved.get<String>(KEY_ENTRY) ?: toolCode
+
+    /** Called by the screen before files arrive; new files get the entry's option switched on. */
+    fun enter(entry: String) {
+        if (saved.get<String>(KEY_ENTRY) == entry) return
+        saved[KEY_ENTRY] = entry
+        if (source.value != null) { preselect(); refresh() }
+    }
+
+    private fun preselect() {
+        when (entryState) {
+            "P10" -> grayState.value = true
+            "P11" -> flattenState.value = true
+            "P13" -> sanitiseState.value = true
+        }
+    }
 
     private val workDir get() = File(app.cacheDir, PdfLoader.WORK_DIR).apply { mkdirs() }
     private val originalBytes get() = inputs.value.firstOrNull()?.size?.takeIf { it > 0 } ?: source.value?.file?.length() ?: 0L
@@ -119,6 +136,7 @@ class CompressViewModel(application: Application, saved: SavedStateHandle) : Pdf
 
     override fun onPdfReady(source: PdfSource) {
         viewModelScope.launch { _signed.value = withContext(Dispatchers.IO) { PdfCompressor.isSigned(source.file) } }
+        if (!stateRestored) preselect()
         refresh()
     }
 
@@ -211,7 +229,13 @@ class CompressViewModel(application: Application, saved: SavedStateHandle) : Pdf
                     r
                 } else PdfCompressor.compressFile(src.file, tmp, o, src.protection, original, tc)
             }
-            val saved = scope.save("compressed", "pdf", "application/pdf") { out ->
+            val (action, headline) = when {
+                entryState == "P10" && o.gray -> "grayscale" to "Converted to grayscale"
+                entryState == "P11" && o.flatten -> "flattened" to "Flattened"
+                entryState == "P13" && o.sanitise -> "sanitised" to "Sanitised"
+                else -> "compressed" to "Compressed"
+            }
+            val saved = scope.save(action, "pdf", "application/pdf") { out ->
                 withContext(Dispatchers.IO) {
                     // A kept original is copied byte for byte from the picked file, password and all.
                     val picked = if (result.keptOriginal) runCatching { app.contentResolver.openInputStream(inputs.value.first().uri) }.getOrNull() else null
@@ -233,7 +257,7 @@ class CompressViewModel(application: Application, saved: SavedStateHandle) : Pdf
                 if (!fits) add("this is the smallest that stays readable")
                 addAll(result.notes)
             }.joinToString(" · ")
-            return ToolOutcome(saved, "Compressed", detail)
+            return ToolOutcome(saved, headline, detail)
         } finally {
             tmp.delete()
         }
@@ -281,6 +305,8 @@ class CompressViewModel(application: Application, saved: SavedStateHandle) : Pdf
         Compare(src.file, after, original, bytes, src.pageCount, step)
     }.getOrNull()
 }
+
+private const val KEY_ENTRY = "compress.entry"
 
 /** P10 Grayscale. */
 class GrayscaleViewModel(application: Application, saved: SavedStateHandle) : PdfTransformViewModel(application, saved) {

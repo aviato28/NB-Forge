@@ -202,7 +202,7 @@ fun PositionGrid(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Mo
                 Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp)).background(if (on) c.accent else c.surface2)
                     .border(1.dp, if (on) c.accent else c.border, RoundedCornerShape(10.dp)).clickable { onSelect(tiled) },
                 contentAlignment = Alignment.Center,
-            ) { Text("Tiled across the page", style = ForgeType.Label, color = if (on) androidx.compose.ui.graphics.Color.White else c.text) }
+            ) { Text("Tiled across the page", style = ForgeType.Label, color = if (on) c.onAccent else c.text) }
         }
     }
 }

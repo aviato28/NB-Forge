@@ -57,9 +57,14 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The shipped APK is for phones: one ABI. (Debug keeps all of them so it still runs on emulators.)
+            ndk { abiFilters += "arm64-v8a" }
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
+
+    // PDFBox pulls in BouncyCastle, whose post-quantum parameter tables (4 MB) are never used by PDF encryption.
+    packaging { resources { excludes += "org/bouncycastle/pqc/**" } }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -103,7 +108,6 @@ dependencies {
     implementation(libs.mlkit.barcode)
     implementation(libs.zxing.core)
     implementation(libs.mlkit.subject)
-    implementation(libs.mlkit.selfie)
     implementation(libs.mlkit.face)
     implementation(libs.androidsvg)
     implementation(libs.media3.transformer)
@@ -129,6 +133,8 @@ dependencies {
 // A hung test must fail the build with a clear culprit instead of burning CI hours.
 tasks.withType<Test>().configureEach {
     timeout.set(Duration.ofMinutes(50))
+    // CI passes -PskipEveryToolSmoke outside pull requests (the PR run already covered it).
+    if (project.hasProperty("skipEveryToolSmoke")) exclude("**/EveryToolSmokeTest*")
     // CI runners have 4 cores; two forks halve the Robolectric suite time. Local agents keep one.
     maxParallelForks = if (System.getenv("CI") == "true") 2 else 1
     testLogging { events("failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT }

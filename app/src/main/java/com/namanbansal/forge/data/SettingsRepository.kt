@@ -35,6 +35,15 @@ data class Settings(
     val keepCopies: Boolean = true,
     /** Developer: tint editable / locked glyphs in Edit existing. */
     val debugOverlay: Boolean = false,
+    val instruments: List<String> = ToolRegistry.DEFAULT_INSTRUMENTS,
+    /** Developer options appear after seven taps on the version. */
+    val developer: Boolean = false,
+    /** The one first-run question has been answered. */
+    val askedDefaultViewer: Boolean = false,
+    /** One-time tips the user has already dismissed. */
+    val dismissedNudges: Set<String> = emptySet(),
+    /** False for the placeholder shown before storage has been read. */
+    val loaded: Boolean = false,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "forge_settings")
@@ -57,6 +66,10 @@ class SettingsRepository(context: Context) {
         val V_KEEP_ON = booleanPreferencesKey("viewer_keep_screen_on")
         val KEEP_COPIES = booleanPreferencesKey("keep_copies")
         val DEBUG_OVERLAY = booleanPreferencesKey("debug_overlay")
+        val INSTRUMENTS = stringPreferencesKey("instruments")
+        val DEVELOPER = booleanPreferencesKey("developer")
+        val ASKED_VIEWER = booleanPreferencesKey("asked_default_viewer")
+        val NUDGES = stringPreferencesKey("dismissed_nudges")
     }
 
     private fun String?.toList(): List<String>? = this?.split('\n')?.filter { it.isNotBlank() }
@@ -77,6 +90,11 @@ class SettingsRepository(context: Context) {
             ),
             keepCopies = p[Keys.KEEP_COPIES] ?: true,
             debugOverlay = p[Keys.DEBUG_OVERLAY] ?: false,
+            instruments = Pins.instruments(p[Keys.INSTRUMENTS].toList(), p[Keys.PINS].toList().orEmpty()),
+            developer = p[Keys.DEVELOPER] ?: false,
+            askedDefaultViewer = p[Keys.ASKED_VIEWER] ?: false,
+            loaded = true,
+            dismissedNudges = p[Keys.NUDGES].toList()?.toSet() ?: emptySet(),
         )
     }
 
@@ -134,6 +152,14 @@ class SettingsRepository(context: Context) {
 
     suspend fun setDebugOverlay(on: Boolean) = store.edit { it[Keys.DEBUG_OVERLAY] = on }
 
+    suspend fun setInstruments(codes: List<String>) = store.edit { it[Keys.INSTRUMENTS] = codes.joinToString("\n") }
+
+    suspend fun setDeveloper(on: Boolean) = store.edit { it[Keys.DEVELOPER] = on }
+
+    suspend fun setAskedDefaultViewer() = store.edit { it[Keys.ASKED_VIEWER] = true }
+
+    suspend fun dismissNudge(id: String) = store.edit { p -> p[Keys.NUDGES] = ((p[Keys.NUDGES].toList() ?: emptyList()) + id).distinct().joinToString("\n") }
+
     suspend fun setLastUpdateCheck(time: Long) = store.edit { it[Keys.LAST_CHECK] = time }
 
     companion object {
@@ -145,7 +171,17 @@ class SettingsRepository(context: Context) {
 object Pins {
     /** Stored pins that are exactly the old defaults become the new defaults; anything the user changed is left alone. */
     fun migrate(stored: List<String>?): List<String>? =
-        if (stored == ToolRegistry.LEGACY_DEFAULT_PINS) ToolRegistry.DEFAULT_PINS else stored
+        if (stored == null || stored == ToolRegistry.LEGACY_DEFAULT_PINS || stored == listOf("P1", "P2", "P40", "P3")) {
+            stored?.let { ToolRegistry.DEFAULT_PINS }
+        } else {
+            // A pin of a tool that was folded into another follows it.
+            stored.map { ToolRegistry.get(it)?.parent ?: it }.distinct()
+        }
+
+    /** Home's four instruments: the stored ones, else any instruments the user had pinned, topped up with the defaults. */
+    fun instruments(stored: List<String>?, pins: List<String>): List<String> =
+        (stored.orEmpty() + (if (stored == null) pins else emptyList()) + ToolRegistry.DEFAULT_INSTRUMENTS)
+            .filter(ToolRegistry::isInstrument).distinct().take(4)
 
     /** Toggle [code]; returns null when pinning would exceed [ToolRegistry.MAX_PINS]. */
     fun toggle(pins: List<String>, code: String): List<String>? = when {

@@ -22,10 +22,17 @@ import com.namanbansal.forge.ui.theme.ForgeTheme
 import com.namanbansal.forge.ui.theme.ForgeTheme as T
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_LAUNCH = "forge.launch"
+    }
+
     /** Files another app sent us; shown in the "What do you want to do?" sheet until handled. */
     private val incoming = mutableStateOf<List<PickedFile>>(emptyList())
     /** True when the files came from "Open with" (ACTION_VIEW): a single PDF then opens straight in the viewer. */
     private val incomingIsView = mutableStateOf(false)
+
+    /** A shortcut, widget or tile asked for a tool (or "open a file"). */
+    private val launch = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -34,6 +41,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             app.updates.autoCheckIfDue()
             handleIncoming(intent)
+            launch.value = intent?.getStringExtra(EXTRA_LAUNCH)
         }
         setContent {
             val settings by app.settings.settings.collectAsStateWithLifecycle(initialValue = Settings())
@@ -47,7 +55,7 @@ class MainActivity : ComponentActivity() {
                         else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
                     )
                 }
-                ForgeRoot(app = app, settings = settings, incoming = incoming.value, incomingIsView = incomingIsView.value, onIncomingHandled = { incoming.value = emptyList() })
+                ForgeRoot(app = app, settings = settings, incoming = incoming.value, incomingIsView = incomingIsView.value, onIncomingHandled = { incoming.value = emptyList() }, launch = launch.value, onLaunchHandled = { launch.value = null })
             }
         }
     }
@@ -72,6 +80,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        intent.getStringExtra(EXTRA_LAUNCH)?.let { launch.value = it }
         handleIncoming(intent)
     }
 

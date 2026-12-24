@@ -9,11 +9,39 @@ data class SearchHit(val tool: ToolDef, val score: Int, val nameMatches: Set<Int
  */
 object ToolSearch {
 
+    /** Plain words people use, mapped to the tools that do it, best first. */
+    private val SYNONYMS: List<Pair<List<String>, List<String>>> = listOf(
+        listOf("make smaller", "smaller", "make it smaller", "too big", "reduce size") to listOf("P9", "I2", "V2"),
+        listOf("join", "put together", "stick together", "combine") to listOf("P1", "I9"),
+        listOf("shrink video", "video smaller", "smaller video") to listOf("V2"),
+        listOf("shrink photo", "photo smaller", "smaller photo", "smaller image") to listOf("I2"),
+        listOf("take out pages", "remove pages", "delete page") to listOf("P3"),
+        listOf("sign", "signature") to listOf("P27"),
+        listOf("remove password", "unlock") to listOf("P30"),
+        listOf("remove sound", "no sound", "mute") to listOf("V9"),
+        listOf("cut out", "remove background") to listOf("I4"),
+        listOf("make pdf", "photo to pdf", "image to pdf") to listOf("P32"),
+        listOf("scan qr", "read qr") to listOf("D8"),
+        listOf("flashlight", "torch") to listOf("D6"),
+    )
+
+    private val FRIENDLY: Map<String, String> = mapOf(
+        "P9" to "Make PDF smaller", "I2" to "Make photo smaller", "V2" to "Make video smaller", "P1" to "Join PDFs",
+        "P27" to "Sign a PDF", "V9" to "Remove the sound", "I4" to "Remove the background", "P32" to "Photos to PDF",
+    )
+
+    /** The name shown in search: what it does, in plain words, where the tool name alone is vague. */
+    fun friendlyName(tool: ToolDef): String = FRIENDLY[tool.code] ?: tool.shortLabel
+
     fun search(query: String, tools: List<ToolDef> = ToolRegistry.all): List<SearchHit> {
-        val tokens = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val text = query.trim().lowercase().replace(Regex("\\s+"), " ")
+        val tokens = text.split(" ").filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return emptyList()
-        return tools.mapNotNull { match(it, tokens) }
+        val wanted = SYNONYMS.filter { (words, _) -> words.any { it == text || (text.length >= 4 && it.startsWith(text)) } }.flatMap { it.second }.distinct()
+        val byWords = wanted.mapIndexedNotNull { i, code -> tools.firstOrNull { it.code == code }?.let { SearchHit(it, 1000 - i, emptySet()) } }
+        val typed = tools.filter { t -> byWords.none { it.tool.code == t.code } }.mapNotNull { match(it, tokens) }
             .sortedWith(compareByDescending<SearchHit> { it.score }.thenBy { it.tool.name.length })
+        return byWords + typed
     }
 
     private fun match(tool: ToolDef, tokens: List<String>): SearchHit? {

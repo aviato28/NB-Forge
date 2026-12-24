@@ -54,7 +54,7 @@ class ChunkBScreensTest {
         Spec("P11", "Choose a PDF to flatten", "Flatten", enabled = false), // a plain PDF has nothing to flatten
         Spec("P12", "Choose a damaged PDF to repair", "Repair"), Spec("P13", "Choose a PDF to clean", "Remove selected", enabled = false),
         Spec("P14", "Choose a PDF to optimise", "Optimise"), Spec("P20", "Choose a PDF to watermark", "Add watermark"),
-        Spec("P21", "Choose a PDF to number", "Add to PDF"), Spec("P22", "Choose a PDF to edit bookmarks", "Save bookmarks"),
+        Spec("P21", "Choose a PDF to stamp", "Apply"), Spec("P22", "Choose a PDF to edit bookmarks", "Save bookmarks"),
         Spec("P23", "Choose a PDF to edit", "Save"), Spec("P24", "Choose a PDF to edit links", "Save links", enabled = false),
         Spec("P29", "Choose a PDF to protect", "Protect", enabled = false), Spec("P7", "Choose a PDF to crop", "Crop", enabled = false),
         Spec("P8", "Choose a PDF to arrange", "Combine pages"), Spec("P31", "Choose a PDF to convert", "Save 3 images"),

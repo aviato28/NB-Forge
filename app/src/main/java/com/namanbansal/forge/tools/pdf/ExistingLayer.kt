@@ -95,7 +95,7 @@ fun ExistingLayer(
     val widgets = if (outlines) ex.formFieldsOf(page).filter { it.isText || it.kind == com.namanbansal.forge.core.pdf.form.FieldKind.COMBO || it.kind == com.namanbansal.forge.core.pdf.form.FieldKind.LIST } else emptyList()
     val obj = objects[page]
     val ptScale = widthPx / pageWidthPt.coerceAtLeast(1f)
-    val accent = c.accent
+    val accent = c.ember
     val paper = if (invert) Color(0xFF121212) else Color.White
     val liveLasso = ex.liveLasso?.takeIf { it.first == page }?.second
     val summary = if (outlines && obj != null) "${obj.blocks.size} text block${if (obj.blocks.size == 1) "" else "s"}, ${obj.images.size} picture${if (obj.images.size == 1) "" else "s"}, ${obj.paths.size} drawing${if (obj.paths.size == 1) "" else "s"} you can edit" else null
@@ -242,7 +242,7 @@ private fun InlineEditor(controller: EditController, page: Int, block: ExBlock, 
                     fontFamily = family, fontSize = sizePx.toSp(), lineHeight = leadingPx.toSp(), color = textColor, textAlign = align,
                     fontWeight = if (look?.bold == true) FontWeight.Bold else FontWeight.Normal, fontStyle = if (look?.italic == true) FontStyle.Italic else FontStyle.Normal,
                 ),
-                cursorBrush = SolidColor(c.accent),
+                cursorBrush = SolidColor(c.ember),
                 decorationBox = { inner ->
                     Box {
                         if (replaceOnly && ex.draft.isEmpty()) androidx.compose.material3.Text("Type the new text. The old, unreadable text will be removed.", style = com.namanbansal.forge.ui.theme.ForgeType.Small, color = c.text2)
@@ -250,7 +250,7 @@ private fun InlineEditor(controller: EditController, page: Int, block: ExBlock, 
                     }
                 },
                 modifier = Modifier.width((boxW + 8.dp.toPx()).toDp()).heightIn(min = (block.rect.bottom * heightPx - y + 8.dp.toPx()).toDp())
-                    .background(paper).border(1.5.dp, c.accent, RoundedCornerShape(3.dp)).padding(4.dp)
+                    .background(paper).border(1.5.dp, c.ember, RoundedCornerShape(3.dp)).padding(4.dp)
                     .focusRequester(focus).testTag("existing-editor").semantics { contentDescription = "Edit paragraph text" },
             )
         }

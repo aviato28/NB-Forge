@@ -45,11 +45,22 @@ object PdfCompressor {
 
     class Result(val bytes: Long, val keptOriginal: Boolean, val stats: ImageStats, val notes: List<String>)
 
-    /** Edits [doc] in place; returns the picture statistics. */
-    fun compress(doc: PDDocument, o: CompressOptions, ctx: TransformCtx = TransformCtx({}, {})): ImageStats {
-        if (o.flatten) PdfFlattener.flatten(doc, forms = true, annots = true, ctx = TransformCtx(ctx.checkCancelled) {})
-        if (o.sanitise) PdfSanitizer.clean(doc, SanitizeKind.entries.toSet(), TransformCtx(ctx.checkCancelled) {})
-        if (o.gray) PdfGrayscale.convert(doc, ctx = TransformCtx(ctx.checkCancelled) {})
+    /** Edits [doc] in place; returns the picture statistics. What the cleaning options did is added to [notes]. */
+    fun compress(doc: PDDocument, o: CompressOptions, ctx: TransformCtx = TransformCtx({}, {}), notes: MutableList<String> = ArrayList()): ImageStats {
+        if (o.flatten) {
+            val r = PdfFlattener.flatten(doc, forms = true, annots = true, ctx = TransformCtx(ctx.checkCancelled) {})
+            notes += if (r.fields + r.annotations + r.dropped == 0) "no forms or notes to flatten"
+            else "${r.fields} form ${if (r.fields == 1) "field" else "fields"} and ${r.annotations} ${if (r.annotations == 1) "annotation" else "annotations"} baked in" +
+                if (r.dropped > 0) "; ${r.dropped} had no appearance and were removed" else ""
+        }
+        if (o.sanitise) {
+            val removed = PdfSanitizer.clean(doc, SanitizeKind.entries.toSet(), TransformCtx(ctx.checkCancelled) {})
+            notes += removed.filter { it.value > 0 }.entries.joinToString(" · ") { "${it.value} ${it.key.label.lowercase()} removed" }.ifBlank { "nothing needed sanitising" }
+        }
+        if (o.gray) {
+            PdfGrayscale.convert(doc, ctx = TransformCtx(ctx.checkCancelled) {})
+            notes += "black and white"
+        }
         if (o.removeHidden) PdfCleanup.removeHiddenData(doc)
         PdfCleanup.extractInlineImages(doc)
         ctx.checkCancelled()
@@ -75,7 +86,7 @@ object PdfCompressor {
             val notes = ArrayList<String>()
             val stats = (if (o.repair) PdfRepair.open(input) else PdfOps.load(input)).use { doc ->
                 if (o.repair) notes += PdfRepair.fix(doc, input, TransformCtx(ctx.checkCancelled) {})
-                val s = compress(doc, o, ctx)
+                val s = compress(doc, o, ctx, notes)
                 protection?.applyTo(doc)
                 doc.save(tmp)
                 s

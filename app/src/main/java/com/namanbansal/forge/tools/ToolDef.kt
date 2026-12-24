@@ -43,4 +43,6 @@ data class ToolDef(
     /** Kinds of file this tool takes as input; empty for tools that do not start from a file. */
     val accepts: Set<FileKind>,
     val status: ToolStatus,
+    /** The deeper tool this one now lives inside; null for tools shown on their own. Absorbed tools stay searchable and deep-linkable. */
+    val parent: String? = null,
 )

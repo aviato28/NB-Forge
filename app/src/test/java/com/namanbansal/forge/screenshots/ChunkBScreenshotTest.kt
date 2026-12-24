@@ -115,6 +115,15 @@ class ChunkBScreenshotTest {
         compose.shootBoth("p9-compress", settle = ::settle) { CompressScreen(host("P9"), vm) }
     }
 
+    @Test fun compressFromFlatten() {
+        val form = com.namanbansal.forge.core.FormFixtures.acroForm(tmp.newFile("registration_form.pdf"), labels = true)
+        val vm = CompressViewModel(app, SavedStateHandle())
+        vm.enter("P11")
+        ready(vm, picked(form))
+        estimated(vm)
+        compose.shootBoth("p9-from-flatten", settle = ::settle) { CompressScreen(ToolHost(ToolRegistry.get("P9")!!, onBack = {}, entry = "P11"), vm) }
+    }
+
     @Test fun compressAdvancedWithTarget() {
         val vm = ready(CompressViewModel(app, SavedStateHandle()), picked(CompressCorpus.scan150(tmp.newFolder())))
         vm.setTarget(1024)

@@ -159,7 +159,7 @@ fun CalculatorScreen(host: ToolHost) {
 private fun Key(label: String, style: KeyStyle, modifier: Modifier, height: Int, description: String? = null, filled: Boolean = false, onClick: () -> Unit) {
     val c = ForgeTheme.colors
     val bg = when { filled -> c.accent; style == KeyStyle.Digit -> c.surface; style == KeyStyle.Func -> c.surface2; style == KeyStyle.Accent -> c.tint; else -> c.surface2 }
-    val fg = when { filled -> Color.White; style == KeyStyle.Accent -> c.accent; else -> c.text }
+    val fg = when { filled -> c.onAccent; style == KeyStyle.Accent -> c.accent; else -> c.text }
     Box(
         modifier.height(height.dp).background(bg, if (style == KeyStyle.Func) RoundedCornerShape(12.dp) else ForgeShapes.Button).clickable(onClick = onClick)
             .semantics { contentDescription = description ?: label },

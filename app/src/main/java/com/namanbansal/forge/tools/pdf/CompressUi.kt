@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -88,16 +89,27 @@ fun CompressScreen(host: ToolHost, vm: CompressViewModel = viewModel()) {
     val source by vm.source.collectAsStateWithLifecycle()
     val thumbs by vm.thumbnails.collectAsStateWithLifecycle()
     val prompt by vm.passwordPrompt.collectAsStateWithLifecycle()
+    val gray by vm.gray.collectAsStateWithLifecycle()
+    val flatten by vm.flatten.collectAsStateWithLifecycle()
+    val sanitise by vm.sanitise.collectAsStateWithLifecycle()
+    // Before the files arrive (the view model opens them one frame later), so the entry's option is preselected.
+    remember(vm, host.entry) { host.entry.also(vm::enter) }
     val c = compare
     if (phase == ToolPhase.Result && c != null) {
         CompareScreen(c, onBack = { vm.keep() }, onKeep = vm::keep, onStronger = { vm.rerun(1) }, onSharper = { vm.rerun(-1) })
         return
     }
-    val pick = PickSpec(listOf(FileKind.PDF), title = "Choose a PDF to compress")
+    val (title, verb, active) = when (host.entry) {
+        "P10" -> Triple("Grayscale", "Grayscale", gray)
+        "P11" -> Triple("Flatten", "Flatten", flatten)
+        "P13" -> Triple("Sanitise", "Sanitise", sanitise)
+        else -> Triple("Compress", "Compress", false)
+    }
+    val pick = PickSpec(listOf(FileKind.PDF), title = "Choose a PDF to ${if (host.entry == "P10") "convert" else verb.lowercase()}")
     val change = rememberFilePicker(pick.mimes, false) { vm.onUrisPicked(it) }
     ToolScaffold(
-        tool = host.tool, vm = vm, onBack = host.onBack, onOpenTool = host.onOpenTool, pick = pick, title = "Compress",
-        actionLabel = "Compress", showInputCard = false, optionsReady = source != null && thumbs != null,
+        tool = host.tool, vm = vm, onBack = host.onBack, onOpenTool = host.onOpenTool, pick = pick, title = title,
+        actionLabel = if (active) "$verb and compress" else "Compress", showInputCard = false, optionsReady = source != null && thumbs != null,
         dialogs = { prompt?.let { PasswordDialog(it, onSubmit = vm::submitPassword, onCancel = vm::cancelPassword) } },
     ) {
         val s = source
@@ -150,8 +162,8 @@ private fun Options(host: ToolHost, vm: CompressViewModel, pageCount: Int) {
     val sanitise by vm.sanitise.collectAsStateWithLifecycle()
     val repair by vm.repair.collectAsStateWithLifecycle()
     val signed by vm.signed.collectAsStateWithLifecycle()
-    var advanced by rememberSaveable { mutableStateOf(false) }
-    var clean by rememberSaveable { mutableStateOf(false) }
+    var advanced by rememberSaveable { mutableStateOf(host.entry in setOf("P10", "P11", "P13")) }
+    var clean by rememberSaveable { mutableStateOf(host.entry in setOf("P11", "P13")) }
     var custom by rememberSaveable { mutableStateOf(false) }
 
     if (signed) InfoNote("This PDF is digitally signed. Compressing it breaks the signature.", Modifier.padding(top = 4.dp))
@@ -208,6 +220,7 @@ private fun Options(host: ToolHost, vm: CompressViewModel, pageCount: Int) {
                     SwitchRow("Sanitise", sanitise, vm::setSanitise, subtitle = "Scripts, attachments, hidden layers, metadata")
                     SwitchRow("Remove metadata", strip, vm::setStrip, subtitle = "Title, author and dates")
                 }
+                ActionRow(ForgeIcons.Flash, "Fast web view", "Linearise without changing anything") { host.onOpenTool("P14", vm.inputs.value) }
             }
         }
     }
@@ -226,7 +239,7 @@ private fun Estimated(est: CompressViewModel.Est, targetKb: Int) {
         )
         Text(
             when (est) { is CompressViewModel.Est.Ready -> "≈ ${formatBytes(est.estimatedBytes)}"; CompressViewModel.Est.Working -> "…"; else -> "—" },
-            style = ForgeType.Display.copy(fontSize = 44.sp, lineHeight = 52.sp), color = c.accent,
+            style = ForgeType.Display.copy(fontSize = 44.sp, lineHeight = 52.sp), color = c.ember,
             modifier = Modifier.semantics { contentDescription = if (ready != null) "Estimated size ${formatBytes(ready.estimatedBytes)}" else "Estimating the size" },
         )
         Text(
@@ -361,7 +374,7 @@ fun CompareScreen(data: CompressViewModel.Compare, onBack: () -> Unit, onKeep: (
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
             Text("${formatBytes(data.originalBytes)} is now", style = ForgeType.Small, color = c.text2)
-            Text(formatBytes(data.bytes), style = ForgeType.Display.copy(fontSize = 40.sp, lineHeight = 48.sp), color = c.accent)
+            Text(formatBytes(data.bytes), style = ForgeType.Display.copy(fontSize = 40.sp, lineHeight = 48.sp), color = c.ember)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((bitmap, label) in listOf(pages.first to "Original", pages.second to "Compressed")) {

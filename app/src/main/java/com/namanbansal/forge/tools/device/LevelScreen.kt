@@ -1,6 +1,22 @@
 package com.namanbansal.forge.tools.device
 
 import android.hardware.Sensor
+import com.namanbansal.forge.ui.theme.ForgeType
+import com.namanbansal.forge.ui.screens.RoundIconButton
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Text
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,11 +53,8 @@ import com.namanbansal.forge.core.device.rememberToolPrefs
 import com.namanbansal.forge.tools.ToolHost
 import com.namanbansal.forge.ui.components.ForgeButton
 import com.namanbansal.forge.ui.components.InfoNote
-import com.namanbansal.forge.ui.components.Segmented
 import com.namanbansal.forge.ui.icons.ForgeIcons
 import com.namanbansal.forge.ui.toolkit.KeepScreenOn
-import com.namanbansal.forge.ui.toolkit.Readout
-import com.namanbansal.forge.ui.toolkit.ToolFrame
 import com.namanbansal.forge.ui.toolkit.rememberHaptics
 import com.namanbansal.forge.ui.theme.ForgeTheme
 import kotlin.math.abs
@@ -50,6 +63,7 @@ import kotlin.math.hypot
 private val LevelGreen = Color(0xFF2FB36A)
 
 /** D1: bubble level for flat surfaces and a bar level for a phone standing on its edge. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LevelScreen(host: ToolHost) {
     val hub = rememberSensorHub()
@@ -89,102 +103,131 @@ fun LevelScreen(host: ToolHost) {
     val isLevel = total < 0.5f
 
     KeepScreenOn()
-    ToolFrame(host) {
-        Segmented(listOf("Surface", "Edge"), mode, { mode = it })
-        if (!hasAny) {
-            SensorMissing("accelerometer", icon = ForgeIcons.Level)
-            return@ToolFrame
-        }
-        Readout(
-            value = if (mode == 0) LevelMath.tenths(total) else LevelMath.tenths(edge),
-            caption = when {
-                locked -> "Locked"
-                isLevel -> "Level"
-                mode == 0 -> "Off level"
-                else -> "Off horizontal / vertical"
-            },
-            emphasised = isLevel && !locked, size = 56,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tilt ${LevelMath.tenths(total)}" },
-        )
-        if (mode == 0) {
-            val (bx, by) = LevelMath.bubbleOffset(Tilt(x, y, total))
-            BubbleDial(bx, by, isLevel, Modifier.fillMaxWidth().padding(horizontal = 24.dp).aspectRatio(1f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                AxisValue("Left / right", x)
-                AxisValue("Up / down", y)
+    val hold = {
+        if (!locked) { frozenX = x; frozenY = y; frozenEdge = edge }
+        locked = !locked
+        haptics.tick()
+    }
+    fun calibrate() {
+        offX = rawTilt.x; offY = rawTilt.y; offEdge = rawEdge
+        prefs.putFloat("level.offX", offX); prefs.putFloat("level.offY", offY); prefs.putFloat("level.offEdge", offEdge)
+        locked = false
+        haptics.tick()
+    }
+    fun reset() {
+        offX = 0f; offY = 0f; offEdge = 0f
+        prefs.remove("level.offX"); prefs.remove("level.offY"); prefs.remove("level.offEdge")
+    }
+    val calibrated = offX != 0f || offY != 0f || offEdge != 0f
+    var menu by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundIconButton(ForgeIcons.Close, "Close", host.onBack)
+            Text("Level", style = ForgeType.Title, color = c.text, modifier = Modifier.weight(1f).padding(start = 4.dp))
+            Box {
+                RoundIconButton(ForgeIcons.Settings, "Level options", { menu = true })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface2) {
+                    DropdownMenuItem(text = { Text(if (mode == 0) "Edge level" else "Surface level") }, onClick = { mode = 1 - mode; menu = false })
+                    DropdownMenuItem(text = { Text("Reset calibration") }, enabled = calibrated, onClick = { reset(); menu = false })
+                }
             }
-        } else {
-            BarVial(edge, isLevel, Modifier.fillMaxWidth().height(120.dp))
-            InfoNote("Stand the phone on its long edge on the surface you want to check, or on its short edge to check an upright post. The reading is the angle away from the nearest level or plumb position.")
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ForgeButton(
-                if (locked) "Unlock" else "Lock reading", onClick = {
-                    if (!locked) { frozenX = x; frozenY = y; frozenEdge = edge }
-                    locked = !locked
-                }, secondary = !locked, icon = if (locked) ForgeIcons.Unlock else ForgeIcons.Lock, modifier = Modifier.weight(1f),
+        if (!hasAny) {
+            Column(Modifier.padding(16.dp)) { SensorMissing("accelerometer", icon = ForgeIcons.Level) }
+            return@Column
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            val value = LevelMath.tenths(if (mode == 0) total else edge)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tilt ${LevelMath.tenths(total)}" }) {
+                Text(value, style = ForgeType.Display.copy(fontSize = 72.sp, lineHeight = 80.sp), color = c.ember)
+                Text(
+                    when {
+                        locked -> "Held · tap Release"
+                        isLevel -> "Level"
+                        mode == 1 -> "Off horizontal / vertical"
+                        abs(x) >= abs(y) -> if (x > 0) "Left side is higher" else "Right side is higher"
+                        else -> "Tilted front to back"
+                    },
+                    style = ForgeType.Small, color = c.text2,
+                )
+            }
+            val (bx, by) = LevelMath.bubbleOffset(Tilt(x, y, total))
+            BarVial(if (mode == 0) x else edge, isLevel, Modifier.fillMaxWidth().height(120.dp))
+            if (mode == 0) BubbleDial(bx, by, isLevel, Modifier.fillMaxWidth(0.72f).aspectRatio(1f))
+            else InfoNote("Stand the phone on its edge on the surface or against the post you want to check.")
+        }
+        Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            ForgeButton(if (locked) "Release" else "Hold", onClick = hold, icon = ForgeIcons.Pause, modifier = Modifier.fillMaxWidth())
+            Text(
+                "Zero here · press and hold to calibrate", style = ForgeType.Small, color = c.text2,
+                modifier = Modifier.padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp))
+                    .combinedClickable(onClick = { haptics.tick() }, onLongClickLabel = "Calibrate", onLongClick = ::calibrate).padding(12.dp),
             )
-            ForgeButton("Calibrate", onClick = {
-                if (mode == 0) { offX = rawTilt.x; offY = rawTilt.y; prefs.putFloat("level.offX", offX); prefs.putFloat("level.offY", offY) }
-                else { offEdge = rawEdge; prefs.putFloat("level.offEdge", offEdge) }
-                locked = false
-            }, secondary = true, icon = ForgeIcons.Check, modifier = Modifier.weight(1f))
-        }
-        if (offX != 0f || offY != 0f || offEdge != 0f) {
-            ForgeButton("Reset calibration", onClick = {
-                offX = 0f; offY = 0f; offEdge = 0f
-                prefs.remove("level.offX"); prefs.remove("level.offY"); prefs.remove("level.offEdge")
-            }, secondary = true, icon = ForgeIcons.Refresh, modifier = Modifier.fillMaxWidth())
-        } else {
-            InfoNote("Calibrate on a surface you know is level to remove any sensor or case error.")
         }
     }
 }
 
+/** The metal body around a vial: a soft top-lit gradient, the same idea in both themes. */
 @Composable
-private fun AxisValue(label: String, v: Float) {
-    Readout(LevelMath.tenths(v), label, size = 22, fill = false)
-}
+private fun metal(): Brush = if (ForgeTheme.colors.isDark) Brush.verticalGradient(listOf(Color(0xFF3A3A40), Color(0xFF151517)))
+else Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFC4C2BF)))
 
 @Composable
 private fun BubbleDial(bx: Float, by: Float, level: Boolean, modifier: Modifier) {
-    val c = ForgeTheme.colors
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            val r = size.minDimension / 2f
-            val center = Offset(size.width / 2, size.height / 2)
-            drawCircle(c.surface, r, center)
-            drawCircle(if (level) LevelGreen else c.border, r, center, style = Stroke(width = if (level) 6f else 3f))
-            drawCircle(c.border, r * 0.5f, center, style = Stroke(width = 2f))
-            drawCircle(c.border, r * 0.12f, center, style = Stroke(width = 2f))
-            drawLine(c.border, Offset(center.x - r, center.y), Offset(center.x + r, center.y), 2f)
-            drawLine(c.border, Offset(center.x, center.y - r), Offset(center.x, center.y + r), 2f)
-            val br = r * 0.14f
-            val travel = r - br - 4f
-            val p = Offset(center.x + bx * travel, center.y + by * travel)
-            drawCircle((if (level) LevelGreen else c.accent).copy(alpha = 0.22f), br * 1.6f, p)
-            drawCircle(if (level) LevelGreen else c.accent, br, p)
-            drawCircle(Color.White.copy(alpha = 0.5f), br * 0.3f, Offset(p.x - br * 0.3f, p.y - br * 0.3f))
-        }
+    val dark = ForgeTheme.colors.isDark
+    val body = metal()
+    val liquid = if (dark) Color(0xFF4A5340) else Color(0xFFC4D3B0)
+    val bubble = if (dark) Color(0xFFB4C39C) else Color(0xFFEEF6E2)
+    val line = if (dark) Color(0x99FFFFFF) else Color(0x99000000)
+    Canvas(modifier) {
+        val r = size.minDimension / 2f
+        val center = Offset(size.width / 2, size.height / 2)
+        drawCircle(body, r, center)
+        val inner = r * 0.8f
+        drawCircle(liquid, inner, center)
+        drawCircle(if (level) LevelGreen else Color(0x55000000), inner, center, style = Stroke(width = r * 0.04f))
+        drawLine(line, Offset(center.x - inner, center.y), Offset(center.x + inner, center.y), 3f)
+        drawLine(line, Offset(center.x, center.y - inner), Offset(center.x, center.y + inner), 3f)
+        val br = r * 0.24f
+        drawCircle(liquid, br * 1.2f, center)
+        drawCircle(line, br * 1.2f, center, style = Stroke(width = 3f))
+        val travel = inner - br
+        val p = Offset(center.x + bx * travel, center.y + by * travel)
+        drawCircle(bubble, br, p)
+        drawArc(Color.White, 200f, 70f, false, Offset(p.x - br * 0.65f, p.y - br * 0.65f), Size(br * 1.3f, br * 1.3f), style = Stroke(width = br * 0.14f))
     }
 }
 
 /** Horizontal vial: the bubble slides towards the high end, +/-10 degrees across the tube. */
 @Composable
 private fun BarVial(angle: Float, level: Boolean, modifier: Modifier) {
-    val c = ForgeTheme.colors
+    val dark = ForgeTheme.colors.isDark
+    val body = metal()
+    val liquid = if (dark) Color(0xFF4A5340) else Color(0xFFC4D3B0)
+    val bubble = if (dark) Color(0xFFB4C39C) else Color(0xFFEEF6E2)
+    val line = if (dark) Color(0x99FFFFFF) else Color(0x99000000)
     Canvas(modifier) {
-        val h = 64f * density / 2.625f
+        drawRoundRect(body, Offset.Zero, size, CornerRadius(24f))
+        val screw = size.height * 0.03f
+        for (sx in listOf(size.height * 0.14f, size.width - size.height * 0.14f)) for (sy in listOf(size.height * 0.14f, size.height * 0.86f)) {
+            drawCircle(Color(0x55000000), screw, Offset(sx, sy))
+        }
+        val h = size.height * 0.52f
+        val left = size.width * 0.09f
         val top = (size.height - h) / 2
-        drawRoundRect(c.surface, Offset(0f, top), Size(size.width, h), CornerRadius(h / 2))
-        drawRoundRect(if (level) LevelGreen else c.border, Offset(0f, top), Size(size.width, h), CornerRadius(h / 2), style = Stroke(if (level) 6f else 3f))
+        val w = size.width - left * 2
+        drawRoundRect(liquid, Offset(left, top), Size(w, h), CornerRadius(h / 2))
+        drawRoundRect(if (level) LevelGreen else Color(0x55000000), Offset(left, top), Size(w, h), CornerRadius(h / 2), style = Stroke(5f))
         val mid = size.width / 2
-        val gap = h * 0.9f
-        drawLine(c.text2, Offset(mid - gap, top + 8f), Offset(mid - gap, top + h - 8f), 3f)
-        drawLine(c.text2, Offset(mid + gap, top + 8f), Offset(mid + gap, top + h - 8f), 3f)
-        val br = h * 0.36f
-        val travel = size.width / 2 - h / 2 - br
+        val bw = h * 1.2f
+        val bh = h * 0.72f
+        val travel = w / 2 - bw / 2 - 4f
         val bx = mid + (-(angle) / 10f).coerceIn(-1f, 1f) * travel
-        drawCircle((if (level) LevelGreen else c.accent), br, Offset(bx, top + h / 2))
+        drawOval(bubble, Offset(bx - bw / 2, top + (h - bh) / 2), Size(bw, bh))
+        drawArc(Color.White, 215f, 80f, false, Offset(bx - bw * 0.3f, top + h * 0.22f), Size(bw * 0.6f, bh * 0.7f), style = Stroke(width = h * 0.06f))
+        val gap = bw * 0.58f
+        drawLine(line, Offset(mid - gap, top + 3f), Offset(mid - gap, top + h - 3f), 3f)
+        drawLine(line, Offset(mid + gap, top + 3f), Offset(mid + gap, top + h - 3f), 3f)
     }
 }

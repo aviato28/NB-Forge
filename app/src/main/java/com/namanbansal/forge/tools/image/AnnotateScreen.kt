@@ -222,7 +222,7 @@ fun AnnotateCanvas(bmp: Bitmap, tool: AnnoTool, colour: Int, strokeWidth: Float,
     var a by remember { mutableStateOf<Offset?>(null) }
     var b by remember { mutableStateOf<Offset?>(null) }
     var pts by remember { mutableStateOf<List<Offset>>(emptyList()) }
-    val accent = ForgeTheme.colors.accent
+    val accent = ForgeTheme.colors.ember
     BoxWithConstraints(modifier.clip(RoundedCornerShape(14.dp)).semantics { contentDescription = "Picture to mark up. Drag to draw." }) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         val mw = with(density) { maxWidth.toPx() }; val mh = with(density) { maxHeight.toPx() }

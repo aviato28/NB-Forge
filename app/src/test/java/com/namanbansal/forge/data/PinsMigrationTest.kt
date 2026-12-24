@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PinsMigrationTest {
-    @Test fun newDefaultsAreMergeSplitViewerPageManager() {
-        assertEquals(listOf("P1", "P2", "P40", "P3"), ToolRegistry.DEFAULT_PINS)
+    @Test fun newDefaultsAreMergeCompressViewerPages() {
+        assertEquals(listOf("P1", "P9", "P40", "P3"), ToolRegistry.DEFAULT_PINS)
         assertTrue(ToolRegistry.DEFAULT_PINS.all { ToolRegistry.get(it)!!.status == ToolStatus.Available })
     }
 
@@ -19,22 +19,28 @@ class PinsMigrationTest {
 
     @Test fun customPinsAreLeftAlone() {
         for (custom in listOf(
-            listOf("P1", "P9", "P43", "D1"), // same set, different order
-            listOf("P9", "P1", "P43"), // one removed
-            listOf("P9", "P1", "P43", "D1", "P4"), // one added
+            listOf("P1", "P9", "I2", "D1"),
+            listOf("P9", "P1", "D1"), // one removed
             emptyList(), // the user cleared everything
-            listOf("P1", "P2", "P40", "P3"),
         )) assertEquals(custom, Pins.migrate(custom))
+    }
+
+    @Test fun pinsOfFoldedToolsFollowTheirParentWithoutDuplicates() {
+        assertEquals(listOf("P9", "P3", "I5"), Pins.migrate(listOf("P11", "P9", "P4", "P5", "I6")))
+        assertEquals(ToolRegistry.DEFAULT_PINS, Pins.migrate(listOf("P1", "P2", "P40", "P3")))
+    }
+
+    @Test fun instrumentsComeFromPinnedInstrumentsThenDefaults() {
+        assertEquals(ToolRegistry.DEFAULT_INSTRUMENTS, Pins.instruments(null, listOf("P1")))
+        assertEquals(listOf("D4", "D1", "D6", "D8"), Pins.instruments(null, listOf("D4", "P1")))
+        assertEquals(listOf("U3", "D1", "D6", "D8"), Pins.instruments(listOf("U3", "P1"), listOf("D4")))
     }
 
     @Test fun nothingStoredStaysNothingSoTheDefaultsApply() {
         assertNull(Pins.migrate(null))
     }
 
-    @Test fun comingSoonPinsStillResolveSoTheirTilesStayTappable() {
-        // Pins for tools that are not built yet (here P26 Create forms) still resolve; the registry shows "Coming soon" when opened.
-        val old = ToolRegistry.get("P26")!!
-        assertEquals(ToolStatus.ComingSoon, old.status)
-        assertEquals(listOf("P26"), Pins.toggle(emptyList(), "P26"))
+    @Test fun unbuiltToolsAreHidden() {
+        assertNull(ToolRegistry.get("P26"))
     }
 }

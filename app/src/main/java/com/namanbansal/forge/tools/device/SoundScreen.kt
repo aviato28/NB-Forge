@@ -29,10 +29,10 @@ import com.namanbansal.forge.ui.components.InfoNote
 import com.namanbansal.forge.ui.icons.ForgeIcons
 import com.namanbansal.forge.ui.theme.ForgeTheme
 import com.namanbansal.forge.ui.theme.ForgeType
+import com.namanbansal.forge.ui.toolkit.HoldReadout
 import com.namanbansal.forge.ui.toolkit.KeepScreenOn
 import com.namanbansal.forge.ui.toolkit.Perms
 import com.namanbansal.forge.ui.toolkit.PermissionGate
-import com.namanbansal.forge.ui.toolkit.Readout
 import com.namanbansal.forge.ui.toolkit.StatRow
 import com.namanbansal.forge.ui.toolkit.ToolFrame
 
@@ -71,7 +71,7 @@ private fun SoundMeter() {
             }
         }
     }
-    Readout(if (db.isNaN()) "--" else "%.0f".format(java.util.Locale.US, db), "dB (estimate) · " + if (db.isNaN()) "listening…" else SoundMath.describe(db), size = 72, emphasised = true)
+    HoldReadout(if (db.isNaN()) "--" else "%.0f".format(java.util.Locale.US, db), "dB (estimate) · " + if (db.isNaN()) "listening…" else SoundMath.describe(db), size = 72, emphasised = true)
     LineGraph(ring.snapshot(), 20f, 120f, capacity = HISTORY, version = version, height = 150.dp)
     if (stats.count > 0) StatRow("Min" to "%.0f".format(java.util.Locale.US, stats.min), "Average" to "%.0f".format(java.util.Locale.US, stats.avg), "Max" to "%.0f".format(java.util.Locale.US, stats.max))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
