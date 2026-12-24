@@ -29,6 +29,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # qpdf + MozJPEG are built from source: the NDK for the APK, the runner's cmake, g++ and zlib for the unit tests.
+      - name: Native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ zlib1g-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+
       - uses: gradle/actions/setup-gradle@v6
 
       # Robolectric fetches its android-all jars at test time; cache them so a download blip cannot fail a build.
@@ -77,6 +84,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      # qpdf + MozJPEG are built from source: the NDK for the APK, the runner's cmake, g++ and zlib for the unit tests.
+      - name: Native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ zlib1g-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
 
       - uses: gradle/actions/setup-gradle@v6
 

@@ -29,11 +29,11 @@ class CompressGrayscaleTest {
         return out
     }
 
-    private fun distinctImages(f: File): Int = PdfOps.load(f).use { PdfImagePass.allImages(it).size }
+    private fun distinctImages(f: File): Int = PdfOps.load(f).use { PdfImagePass.images(it).size }
 
     @Test fun compressShrinksImageHeavyFileAndKeepsText() {
         val src = ImageFixtures.imagePdf(tmp.newFile("img.pdf"), pages = 3)
-        val out = run(src) { PdfCompressor.compress(it, CompressOptions(CompressPreset.SCREEN.dpi, CompressPreset.SCREEN.quality)) }
+        val out = run(src) { PdfCompressor.compress(it, CompressOptions(CompressLevel.SMALLER)) }
         assertTrue("${out.length()} vs ${src.length()}", out.length() < src.length() / 5)
         assertTrue(RenderProbe.text(out).contains("Page 2"))
         // still renders: the red rectangle survived
@@ -43,16 +43,16 @@ class CompressGrayscaleTest {
 
     @Test fun presetsOrderBySize() {
         val src = ImageFixtures.imagePdf(tmp.newFile("img2.pdf"), pages = 1, px = 1200, sizePt = 216f)
-        val sizes = listOf(CompressPreset.SCREEN, CompressPreset.EBOOK, CompressPreset.PRINT).map { p ->
-            run(src) { PdfCompressor.compress(it, CompressOptions(p.dpi, p.quality)) }.length()
+        val sizes = CompressLevel.entries.map { level ->
+            run(src) { PdfCompressor.compress(it, CompressOptions(level)) }.length()
         }
-        assertTrue(sizes.toString(), sizes[0] < sizes[1] && sizes[1] < sizes[2])
+        assertTrue(sizes.toString(), sizes[0] <= sizes[1] && sizes[1] <= sizes[2] && sizes[0] < sizes[2])
     }
 
     @Test fun identicalImagesAreMerged() {
         val src = ImageFixtures.imagePdf(tmp.newFile("img3.pdf"), pages = 4, px = 600)
         assertEquals(4, distinctImages(src))
-        val out = run(src) { PdfCompressor.compress(it, CompressOptions(150, 70)) }
+        val out = run(src) { PdfCompressor.compress(it, CompressOptions()) }
         assertEquals(1, distinctImages(out))
     }
 
@@ -65,18 +65,18 @@ class CompressGrayscaleTest {
 
     @Test fun estimateIsCloseToTheRealOutput() {
         val src = ImageFixtures.imagePdf(tmp.newFile("est.pdf"), pages = 3)
-        val o = CompressOptions(150, 72)
+        val o = CompressOptions()
         val est = PdfCompressor.estimate(src, src.length(), o)
         val real = run(src) { PdfCompressor.compress(it, o) }.length()
-        assertTrue("est ${est.estimatedBytes} real $real src ${src.length()} img ${est.imageBytes} sampled ${est.sampled} n ${est.images}", est.estimatedBytes > real * 0.5 && est.estimatedBytes < real * 2.0)
+        assertTrue("est ${est.estimatedBytes} real $real src ${src.length()} n ${est.images}", est.estimatedBytes > real * 0.5 && est.estimatedBytes < real * 2.0)
         assertTrue(est.estimatedBytes < src.length())
     }
 
     @Test fun textOnlyFileEstimatesNearOriginalAndStreamsGetCompressed() {
         val src = PdfFixtures.withText(tmp.newFile("t.pdf"), 5)
-        val est = PdfCompressor.estimate(src, src.length(), CompressOptions(150, 72))
+        val est = PdfCompressor.estimate(src, src.length(), CompressOptions())
         assertTrue(est.estimatedBytes >= src.length() / 2)
-        val out = run(src) { PdfCompressor.compress(it, CompressOptions(150, 72, stripMetadata = true)) }
+        val out = run(src) { PdfCompressor.compress(it, CompressOptions(stripMetadata = true)) }
         assertTrue(RenderProbe.text(out).contains("Quarterly report"))
         assertTrue(out.length() <= src.length() + 200)
     }

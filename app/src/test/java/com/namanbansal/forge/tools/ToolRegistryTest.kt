@@ -71,7 +71,8 @@ class ToolRegistryTest {
     }
 
     @Test fun oldEntryPointsReachTheirNewHome() {
-        for (code in listOf("P10", "P11", "P12", "P13", "P14")) assertEquals("P9", ToolRegistry.route(code))
+        for (code in listOf("P10", "P11", "P13")) assertEquals("P9", ToolRegistry.route(code))
+        for (code in listOf("P12", "P14")) assertEquals(code, ToolRegistry.route(code))
         assertEquals("P29", ToolRegistry.route("P30"))
         assertEquals("P4", ToolRegistry.route("P4"))
         ToolRegistry.all.mapNotNull { it.parent }.forEach { assertNull("$it must be on the surface", ToolRegistry.get(it)!!.parent) }

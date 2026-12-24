@@ -23,8 +23,11 @@ object ToolRegistry {
         "P30" to "P29", "P20" to "P21", "P22" to "P23", "P24" to "P23", "I6" to "I5", "I11" to "I5",
     )
 
-    /** Old entry points that now open their parent's screen (the rest keep their own screen, reached from the parent). */
-    private val ROUTED: Set<String> = setOf("P10", "P11", "P12", "P13", "P14", "P30")
+    /**
+     * Old entry points that now open their parent's screen (the rest keep their own screen, reached from the parent).
+     * P12 keeps its own because a damaged file can't be previewed, P14 because it must change nothing visible.
+     */
+    private val ROUTED: Set<String> = setOf("P10", "P11", "P13", "P30")
 
     /** The screen an entry point opens. */
     fun route(code: String): String = if (code in ROUTED) PARENTS.getValue(code) else code
@@ -95,12 +98,12 @@ object ToolRegistry {
         tool("P6", "Insert pages", Category.PDF, PdfGroup.ORGANISE, "Add blank pages or pages from another PDF anywhere.", listOf("add", "blank", "page"), ForgeIcons.Plus),
         tool("P7", "Crop / trim", Category.PDF, PdfGroup.ORGANISE, "Crop margins manually or auto-detect whitespace.", listOf("margins", "trim", "whitespace"), ForgeIcons.Crop),
         tool("P8", "N-up / booklet", Category.PDF, PdfGroup.ORGANISE, "2 or 4 pages per sheet, booklet imposition for printing.", listOf("print", "imposition", "booklet", "nup"), ForgeIcons.Layers),
-        tool("P9", "Compress & clean", Category.PDF, PdfGroup.OPTIMISE, "Make a PDF smaller; flatten, repair, sanitise or grayscale it.", listOf("compress", "shrink", "reduce", "size", "smaller", "optimize", "clean"), ForgeIcons.Compress),
+        tool("P9", "Compress & clean", Category.PDF, PdfGroup.OPTIMISE, "Smaller, Balanced, Sharper or under a size limit; flatten, sanitise or grayscale it.", listOf("compress", "shrink", "reduce", "size", "smaller", "optimize", "clean"), ForgeIcons.Compress),
         tool("P10", "Grayscale", Category.PDF, PdfGroup.OPTIMISE, "Convert colour PDF to black & white to save ink and size.", listOf("black and white", "greyscale", "mono", "ink"), ForgeIcons.Drop),
         tool("P11", "Flatten", Category.PDF, PdfGroup.OPTIMISE, "Bake forms, annotations and layers into the page.", listOf("forms", "annotations", "layers"), ForgeIcons.Layers),
         tool("P12", "Repair", Category.PDF, PdfGroup.OPTIMISE, "Attempt to fix corrupted or broken PDFs.", listOf("fix", "corrupt", "broken", "recover"), ForgeIcons.Shield),
         tool("P13", "Sanitise", Category.PDF, PdfGroup.OPTIMISE, "Strip metadata, embedded files, JavaScript, hidden content.", listOf("sanitize", "clean", "privacy", "metadata", "javascript"), ForgeIcons.Eraser),
-        tool("P14", "Optimise", Category.PDF, PdfGroup.OPTIMISE, "Optimise (compress streams + clean up). Not fast web view.", listOf("linearize", "linearise", "web", "fast view", "optimize", "object streams"), ForgeIcons.Flash),
+        tool("P14", "Optimise", Category.PDF, PdfGroup.OPTIMISE, "Fast web view (linearise) and tidy up, nothing visible changes.", listOf("linearize", "linearise", "web", "fast view", "optimize", "object streams"), ForgeIcons.Flash),
         tool("P15", "Edit existing text", Category.PDF, PdfGroup.EDIT, "Edit the PDF's own text, pictures and drawings in place.", listOf("edit", "text", "modify"), ForgeIcons.Type),
         tool("P16", "Add content", Category.PDF, PdfGroup.EDIT, "Text boxes, shapes, images, lines, arrows.", listOf("text box", "shapes", "insert", "image"), ForgeIcons.Plus),
         tool("P17", "Annotate", Category.PDF, PdfGroup.EDIT, "Highlight, underline, strike through, draw with a pen and add sticky notes.", listOf("highlight", "markup", "notes", "comment"), ForgeIcons.Pen),

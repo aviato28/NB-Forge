@@ -17,6 +17,7 @@ val hasReleaseSigning = !keystoreFile.isNullOrBlank()
 android {
     namespace = "com.namanbansal.forge"
     compileSdk = 37
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "com.namanbansal.forge"
@@ -24,6 +25,20 @@ android {
         targetSdk = 37
         versionCode = forgeVersionCode
         versionName = forgeVersionName
+        externalNativeBuild {
+            cmake {
+                // qpdf + MozJPEG. arm64 only: other ABIs fall back to the pure Java compressor.
+                abiFilters += "arm64-v8a"
+                arguments += "-DANDROID_STL=c++_static"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     signingConfigs {
@@ -124,4 +139,18 @@ tasks.withType<Test>().configureEach {
     maxParallelForks = if (System.getenv("CI") == "true") 2 else 1
     testLogging { events("failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT }
     maxHeapSize = "3g"
+}
+
+// Unit tests run on the host JVM, so the same native sources are also built for the host and handed to the tests.
+val hostNativeDir = layout.buildDirectory.dir("host-native")
+val configureHostNative = tasks.register<Exec>("configureHostPdfNative") {
+    commandLine("cmake", "-S", file("src/main/cpp").absolutePath, "-B", hostNativeDir.get().asFile.absolutePath, "-DCMAKE_BUILD_TYPE=Release")
+}
+val buildHostNative = tasks.register<Exec>("buildHostPdfNative") {
+    dependsOn(configureHostNative)
+    commandLine("cmake", "--build", hostNativeDir.get().asFile.absolutePath, "--parallel", "2")
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(buildHostNative)
+    systemProperty("forge.nativepdf", hostNativeDir.get().file("libforgepdf.so").asFile.absolutePath)
 }

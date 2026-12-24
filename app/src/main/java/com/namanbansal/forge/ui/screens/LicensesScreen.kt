@@ -45,6 +45,8 @@ private val libs = listOf(
     Lib("ZXing (QR generation)", "ZXing authors", "Apache License 2.0", "licenses/Apache-2.0.txt"),
     Lib("Currency rates: Rates By Exchange Rate API (exchangerate-api.com)", "ExchangeRate-API", "Free API, attribution required", "licenses/Rates-attribution.txt"),
     Lib("currency-api (backup rates)", "Fawaz Ahmed", "CC0 1.0", "licenses/Rates-attribution.txt"),
+    Lib("qpdf (PDF compression and fast web view)", "Jay Berkenbilt and Manfred Holger", "Apache License 2.0", "licenses/qpdf.txt"),
+    Lib("MozJPEG / libjpeg-turbo (picture compression). Based in part on the work of the Independent JPEG Group", "Mozilla and contributors", "BSD / IJG licences", "licenses/MozJPEG.txt"),
     Lib("OkHttp & Okio", "Square, Inc.", "Apache License 2.0", "licenses/Apache-2.0.txt"),
 )
 
