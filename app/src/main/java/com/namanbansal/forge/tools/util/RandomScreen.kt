@@ -70,7 +70,7 @@ fun RandomScreen(host: ToolHost) {
                 var heads by rememberSaveable { mutableIntStateOf(0) }; var tails by rememberSaveable { mutableIntStateOf(0) }
                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(140.dp).background(if (out == "Tails") c.surface2 else c.accent, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(when (out) { "Heads" -> "H"; "Tails" -> "T"; else -> "?" }, style = ForgeType.Display.copy(fontSize = androidx.compose.ui.unit.TextUnit(56f, androidx.compose.ui.unit.TextUnitType.Sp)), color = if (out == "Tails") c.text else Color.White)
+                        Text(when (out) { "Heads" -> "H"; "Tails" -> "T"; else -> "?" }, style = ForgeType.Display.copy(fontSize = androidx.compose.ui.unit.TextUnit(56f, androidx.compose.ui.unit.TextUnitType.Sp)), color = if (out == "Tails") c.text else c.onAccent)
                     }
                 }
                 ForgeButton("Flip the coin", onClick = { val h = rnd.coin(); out = if (h) "Heads" else "Tails"; if (h) heads++ else tails++; detail = "Heads $heads · Tails $tails"; haptics.tick() }, icon = ForgeIcons.Rotate, modifier = Modifier.fillMaxWidth())

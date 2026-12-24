@@ -51,7 +51,7 @@ class AnnotateMode(val controller: AnnotateController, private val interactive: 
                 }
             }
             val sel = mine.firstOrNull { it.id == selectedId }
-            if (sel != null) AnnotHit.bounds(sel, aspect)?.let { outline(it, c.accent, 5.dp.toPx()) }
+            if (sel != null) AnnotHit.bounds(sel, aspect)?.let { outline(it, c.ember, 5.dp.toPx()) }
         }
         // The stroke being drawn.
         Canvas(Modifier.fillMaxSize()) {

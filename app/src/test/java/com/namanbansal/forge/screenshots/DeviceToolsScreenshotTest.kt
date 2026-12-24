@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -59,13 +60,14 @@ class DeviceToolsScreenshotTest {
 
     @Test fun level() {
         compose.shootBoth("device-level", settle = { compose.waitForIdle() }, content = env(mapOf(Sensor.TYPE_GRAVITY to tiltedGravity(2.4, 1.1))) { LevelScreen(host("D1")) })
-        compose.onNodeWithText("Surface").assertIsDisplayed()
+        compose.onNodeWithText("Hold").assertIsDisplayed()
     }
 
     @Test fun levelEdgeMode() {
         compose.setThemed(false, env(mapOf(Sensor.TYPE_GRAVITY to List(5) { sample(g, 0.3f, 0f) })) { LevelScreen(host("D1")) })
-        compose.onNodeWithText("Edge").performClickCompat()
-        compose.onNodeWithText("Calibrate").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Level options").performClickCompat()
+        compose.onNodeWithText("Edge level").performClickCompat()
+        compose.onNodeWithText("Zero here · press and hold to calibrate").assertIsDisplayed()
     }
 
     @Test fun levelWithoutSensor() {

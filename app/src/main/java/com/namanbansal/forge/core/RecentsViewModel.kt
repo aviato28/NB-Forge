@@ -19,13 +19,18 @@ import kotlinx.coroutines.launch
 /** A Recent row plus whether its file can still be opened. */
 data class RecentItem(val entry: RecentEntry, val exists: Boolean)
 
+/** Outlives the screen, so a delete whose Undo window is closing still happens. */
+private val ForgeAppScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+
 /** Recent outputs for Home and Files. Existence is re-checked off the main thread whenever the list or [refresh] changes. */
 class RecentsViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ForgeApp
     private val tick = MutableStateFlow(0)
+    /** Rows whose deletion is waiting out the Undo window. */
+    private val hidden = MutableStateFlow<Set<String>>(emptySet())
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val items: StateFlow<List<RecentItem>> = combine(app.recents.entries, tick) { list, _ -> list }
+    val items: StateFlow<List<RecentItem>> = combine(app.recents.entries, tick, hidden) { list, _, gone -> list.filterNot { it.uri in gone } }
         .map { list -> list.map { RecentItem(it, app.outputSaver.isReadable(Uri.parse(it.uri))) } }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -45,11 +50,16 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** Deletes the file itself (the screen has already asked for confirmation) and its row. */
-    fun deleteFile(entry: RecentEntry) {
-        viewModelScope.launch {
-            if (app.outputSaver.deleteFile(Uri.parse(entry.uri))) { app.recents.remove(entry.uri); _messages.tryEmit("Deleted ${entry.name}") }
+    /** Hides the row at once; the file is only deleted after [commitDelete] (the Undo snackbar ran out). */
+    fun stageDelete(entry: RecentEntry) { hidden.value += entry.uri }
+
+    fun undoDelete(entry: RecentEntry) { hidden.value -= entry.uri }
+
+    fun commitDelete(entry: RecentEntry) {
+        ForgeAppScope.launch {
+            if (app.outputSaver.deleteFile(Uri.parse(entry.uri))) app.recents.remove(entry.uri)
             else _messages.tryEmit("Couldn't delete ${entry.name}.")
+            hidden.value -= entry.uri
         }
     }
 

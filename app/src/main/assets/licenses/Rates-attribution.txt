@@ -1,0 +1,12 @@
+Exchange rates
+
+Rates By Exchange Rate API
+https://www.exchangerate-api.com
+
+Backup: currency-api by Fawaz Ahmed (CC0 1.0), served by jsDelivr
+https://github.com/fawazahmed0/exchange-api
+
+Last fallback: European Central Bank reference rates, via frankfurter.app
+https://www.frankfurter.app
+
+Rates are indicative. Banks and card networks add their own margin.

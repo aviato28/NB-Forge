@@ -68,7 +68,7 @@ class EditMode(
         val items = state.items.filter { it.page == page }.map { if (live?.id == it.id) live else it }
         val drawingNew = live?.takeIf { l -> l.page == page && items.none { it.id == l.id } }
         val marks = state.marks.filter { it.page == page }
-        val accent = c.accent
+        val accent = c.ember
         val ptScale = widthPx / pageWidthPt(page).coerceAtLeast(1f)
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         ExistingLayer(controller, page, widthPx, heightPx, invert, interactive, pageWidthPt(page), imageOf, existingImage)

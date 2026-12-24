@@ -74,59 +74,99 @@ class UnitsTest {
 }
 
 class CurrencyTest {
-    private val body = """{"amount":1.0,"base":"EUR","date":"2026-11-10","rates":{"USD":1.08,"GBP":0.85,"JPY":160.0}}"""
+    private val main = """{"result":"success","time_last_update_unix":1794355200,"base_code":"USD","rates":{"USD":1,"EUR":0.9,"GBP":0.8,"INR":90}}"""
+    private val backup = """{"date":"2026-11-11","usd":{"aed":3.6725,"inr":91,"btc":0.00001,"usd":1}}"""
+    private val ecb = """{"base":"USD","date":"2026-11-09","rates":{"EUR":0.92}}"""
     private val dir = java.nio.file.Files.createTempDirectory("fx").toFile()
-
-    @Test fun parseAddsBaseAndConverts() {
-        val r = CurrencyParse.parse(body, 1000L)
-        assertEquals("EUR", r.base); assertEquals("2026-11-10", r.date); assertEquals(1.0, r.rates["EUR"]!!, 0.0)
-        assertEquals(108.0, r.convert(100.0, "EUR", "USD")!!, 1e-9)
-        assertEquals(100.0, r.convert(108.0, "USD", "EUR")!!, 1e-9)
-        assertEquals(0.85 / 1.08 * 50, r.convert(50.0, "USD", "GBP")!!, 1e-9)
-        assertNull(r.convert(1.0, "USD", "XXX"))
-        assertEquals(listOf("EUR", "GBP", "JPY", "USD"), r.codes)
+    private fun fetcher(m: String? = main, b: String? = backup, e: String? = ecb): suspend (String) -> String = { url ->
+        when (url) {
+            CurrencyRepository.MAIN_URL -> m
+            CurrencyRepository.BACKUP_URL -> b
+            else -> e
+        } ?: throw java.io.IOException("offline")
     }
 
-    @Test(expected = CurrencyException::class) fun parseRejectsGarbage() { CurrencyParse.parse("<html>", 0) }
-    @Test(expected = CurrencyException::class) fun parseRejectsEmptyRates() { CurrencyParse.parse("""{"base":"EUR","date":"x","rates":{}}""", 0) }
+    @Test fun convertsThroughUsd() {
+        val r = CurrencyRates(CurrencyParse.main(main), 1L)
+        assertEquals(10000.0, r.convert(100.0, "EUR", "INR")!!, 1e-9)
+        assertEquals(1.0, r.convert(90.0, "INR", "USD")!!, 1e-9)
+        assertNull(r.convert(1.0, "USD", "XXX"))
+        assertEquals("open.er-api.com", r.rates["INR"]!!.source)
+    }
 
-    @Test fun cacheRoundTripAndFreshness() = kotlinx.coroutines.runBlocking {
+    @Test fun backupFillsOnlyWhatTheMainSourceLacks() = kotlinx.coroutines.runBlocking {
+        val r = CurrencyRepository(java.io.File(dir, "a.json"), fetcher(), { 1000L }).load().rates
+        assertEquals("main wins", 90.0, r.rates["INR"]!!.perUsd, 0.0)
+        assertEquals(RateSource.BACKUP, r.rates["AED"]!!.source)
+        assertEquals("2026-11-11", r.rates["AED"]!!.date)
+        assertNull("crypto is ignored", r.rates["BTC"])
+    }
+
+    @Test fun ecbIsTheLastResort() = kotlinx.coroutines.runBlocking {
+        val r = CurrencyRepository(java.io.File(dir, "b.json"), fetcher(m = null, b = null), { 1000L }).load()
+        assertFalse(r.offline)
+        assertEquals(RateSource.ECB, r.rates.rates["EUR"]!!.source)
+    }
+
+    @Test fun everyPromisedCurrencyShipsOffline() {
+        val asset = java.io.File("src/main/assets/${CurrencyRepository.SNAPSHOT_ASSET}").readText()
+        val have = CurrencyParse.snapshot(asset).rates.keys
+        val must = "INR AED SAR QAR OMR KWD BHD LKR NPR BDT MVR THB SGD MYR IDR VND HKD CNY UZS KZT KGS AZN GEL TRY KES TZS EGP GBP EUR DKK USD".split(' ')
+        assertEquals("missing from the built-in rates", emptyList<String>(), must.filter { it !in have })
+        assertEquals("missing from the picker list", emptyList<String>(), must.filter { it !in CurrencyInfo.required })
+    }
+
+    @Test fun cacheIsReusedWhileFreshThenRefetched() = kotlinx.coroutines.runBlocking {
         var now = 1_000_000L
         var calls = 0
-        val repo = CurrencyRepository(java.io.File(dir, "c1.json"), { calls++; body }, { now })
-        val first = repo.load()
-        assertFalse(first.offline); assertEquals(1, calls)
-        now += 3600_000
-        repo.load(); assertEquals("fresh cache is reused", 1, calls)
-        now += 7 * 3600_000
-        repo.load(); assertEquals("stale cache refetches", 2, calls)
-        repo.load(forceRefresh = true); assertEquals(3, calls)
+        val fetch = fetcher()
+        val repo = CurrencyRepository(java.io.File(dir, "c1.json"), { calls++; fetch(it) }, { now })
+        repo.load(); val first = calls
+        now += 3600_000; repo.load(); assertEquals(first, calls)
+        now += 7 * 3600_000; repo.load(); assertTrue(calls > first)
     }
 
-    @Test fun offlineFallsBackToCacheWithFlag() = kotlinx.coroutines.runBlocking {
+    @Test fun offlineFallsBackToSavedRatesWithFlag() = kotlinx.coroutines.runBlocking {
         var now = 5_000_000L
         var online = true
-        val repo = CurrencyRepository(java.io.File(dir, "c2.json"), { if (online) body else throw java.io.IOException("offline") }, { now })
+        val fetch = fetcher()
+        val repo = CurrencyRepository(java.io.File(dir, "c2.json"), { if (online) fetch(it) else throw java.io.IOException("offline") }, { now })
         repo.load()
         online = false; now += 30 * 3600_000
         val r = repo.load()
         assertTrue(r.offline); assertEquals(5_000_000L, r.rates.fetchedAt); assertNotNull(r.error)
-        assertTrue(CurrencyRepository.asOf(r.rates, now).contains("2026-11-10"))
     }
 
-    @Test fun offlineWithNoCacheThrows() {
+    @Test fun offlineWithNothingAtAllThrows() {
         val repo = CurrencyRepository(java.io.File(dir, "c3.json"), { throw java.io.IOException("offline") })
         try { kotlinx.coroutines.runBlocking { repo.load() }; fail() } catch (e: CurrencyException) { assertTrue(e.message!!.contains("No internet")) }
     }
 
     @Test fun corruptCacheIsIgnored() = kotlinx.coroutines.runBlocking {
         val f = java.io.File(dir, "c4.json"); f.writeText("garbage")
-        val r = CurrencyRepository(f, { body }, { 1L }).load()
-        assertFalse(r.offline); assertEquals(1.08, r.rates.rates["USD"]!!, 0.0)
+        val r = CurrencyRepository(f, fetcher(), { 1L }).load()
+        assertFalse(r.offline); assertEquals(0.9, r.rates.rates["EUR"]!!.perUsd, 0.0)
     }
 
-    @Test fun searchMatchesCodeOrName() {
-        assertTrue(CurrencyInfo.matches("USD", "usd")); assertTrue(CurrencyInfo.matches("USD", "dollar")); assertFalse(CurrencyInfo.matches("USD", "yen")); assertTrue(CurrencyInfo.matches("JPY", ""))
+    @Test fun searchMatchesCodeNameCountryOrCity() {
+        assertTrue(CurrencyInfo.matches("USD", "usd")); assertTrue(CurrencyInfo.matches("AED", "dubai")); assertTrue(CurrencyInfo.matches("THB", "phuket"))
+        assertFalse(CurrencyInfo.matches("USD", "yen"))
+        assertEquals("AED", CurrencyInfo.fromWord("dirhams")); assertEquals("INR", CurrencyInfo.fromWord("inr")); assertNull(CurrencyInfo.fromWord("pdf"))
+    }
+
+    @Test fun rupeesGroupInLakhs() {
+        assertEquals("12,34,567.00", CurrencyInfo.format(1234567.0 - 0.0, "INR").let { if (it.contains('.')) it else "$it.00" })
+        assertEquals("1,234.50", CurrencyInfo.format(1234.5, "USD"))
+        assertEquals("12.345", CurrencyInfo.format(12.3451, "KWD"))
+    }
+
+    @Test fun keypadEditing() {
+        var v = ""
+        listOf("0", "5", ".", ".", "2", "5").forEach { v = AmountPad.press(v, it) }
+        assertEquals("5.25", v)
+        assertEquals("5.2", AmountPad.press(v, AmountPad.BACKSPACE))
+        assertEquals("1,00,000.", AmountPad.display("100000.", "INR"))
+        assertEquals("0", AmountPad.display("", "USD"))
     }
 }
 

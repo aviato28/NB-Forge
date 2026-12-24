@@ -226,7 +226,7 @@ fun CollageScreen(host: ToolHost, vm: CollageViewModel = viewModel()) {
                                 if (cell != null) {
                                     val k = size.width / bmp.width
                                     drawRect(Color.White, Offset(cell.l * k, cell.t * k), Size(cell.w * k, cell.h * k), style = Stroke(5f))
-                                    drawRect(c.accent, Offset(cell.l * k, cell.t * k), Size(cell.w * k, cell.h * k), style = Stroke(2.5f))
+                                    drawRect(c.ember, Offset(cell.l * k, cell.t * k), Size(cell.w * k, cell.h * k), style = Stroke(2.5f))
                                 }
                             },
                     ) { Image(remember(bmp) { bmp.asImageBitmap() }, null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }

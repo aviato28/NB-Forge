@@ -35,3 +35,6 @@
     <init>(android.app.Application, androidx.lifecycle.SavedStateHandle);
     <init>(androidx.lifecycle.SavedStateHandle);
 }
+
+# libforgepdf finds these classes and methods by name.
+-keepclasseswithmembernames class com.namanbansal.forge.core.pdf.codec.** { native <methods>; }

@@ -38,6 +38,12 @@ import com.namanbansal.forge.tools.pdf.MetadataScreen
 import com.namanbansal.forge.tools.pdf.MetadataViewModel
 import com.namanbansal.forge.tools.pdf.OptimiseScreen
 import com.namanbansal.forge.tools.pdf.OptimiseViewModel
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.namanbansal.forge.compress.CompressCorpus
+import com.namanbansal.forge.core.pdf.CompressOptions
+import com.namanbansal.forge.core.pdf.PdfCompressor
+import com.namanbansal.forge.tools.pdf.CompareScreen
 import com.namanbansal.forge.tools.pdf.PdfToImagesScreen
 import com.namanbansal.forge.tools.pdf.PdfToImagesViewModel
 import com.namanbansal.forge.tools.pdf.ProtectScreen
@@ -95,12 +101,53 @@ class ChunkBScreenshotTest {
         return vm
     }
 
+    private fun estimated(vm: CompressViewModel) {
+        val end = System.currentTimeMillis() + 90_000
+        while (vm.estimate.value !is CompressViewModel.Est.Ready && System.currentTimeMillis() < end) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); Thread.sleep(30)
+        }
+        check(vm.estimate.value is CompressViewModel.Est.Ready) { "no estimate: ${vm.estimate.value}" }
+    }
+
     @Test fun compress() {
-        val vm = ready(CompressViewModel(app, SavedStateHandle()), picked(ImageFixtures.imagePdf(File(tmp.root, "scan_pack.pdf"), pages = 4, px = 1100)))
-        vm.setPreset(1)
-        val end = System.currentTimeMillis() + 60_000
-        while (vm.estimate.value !is CompressViewModel.Est.Ready && System.currentTimeMillis() < end) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)); Thread.sleep(30) }
+        val vm = ready(CompressViewModel(app, SavedStateHandle()), picked(CompressCorpus.scan150(tmp.newFolder())))
+        estimated(vm)
         compose.shootBoth("p9-compress", settle = ::settle) { CompressScreen(host("P9"), vm) }
+    }
+
+    @Test fun compressFromFlatten() {
+        val form = com.namanbansal.forge.core.FormFixtures.acroForm(tmp.newFile("registration_form.pdf"), labels = true)
+        val vm = CompressViewModel(app, SavedStateHandle())
+        vm.enter("P11")
+        ready(vm, picked(form))
+        estimated(vm)
+        compose.shootBoth("p9-from-flatten", settle = ::settle) { CompressScreen(ToolHost(ToolRegistry.get("P9")!!, onBack = {}, entry = "P11"), vm) }
+    }
+
+    @Test fun compressAdvancedWithTarget() {
+        val vm = ready(CompressViewModel(app, SavedStateHandle()), picked(CompressCorpus.scan150(tmp.newFolder())))
+        vm.setTarget(1024)
+        estimated(vm)
+        val flip = compose.setFlippable { CompressScreen(host("P9"), vm) }
+        settle()
+        compose.onNodeWithText("Advanced").performClick()
+        settle()
+        compose.captureBoth("p9-compress-advanced", flip)
+    }
+
+    @Test fun compressImpossibleTarget() {
+        val vm = ready(CompressViewModel(app, SavedStateHandle()), picked(CompressCorpus.scan(tmp.newFolder())))
+        vm.setTarget(100)
+        estimated(vm)
+        compose.shootBoth("p9-compress-limit", settle = ::settle) { CompressScreen(host("P9"), vm) }
+    }
+
+    @Test fun compressCompare() {
+        val before = CompressCorpus.scan150(tmp.newFolder())
+        val after = File(tmp.root, "after.pdf")
+        val r = PdfCompressor.compressFile(before, after, CompressOptions())
+        val data = CompressViewModel.Compare(before, after, before.length(), r.bytes, 3, 1)
+        compose.shootBoth("p9-compare", settle = ::settle) { CompareScreen(data, {}, {}, {}, {}) }
     }
 
     @Test fun compressResult() {

@@ -421,7 +421,7 @@ private fun PageView(
             }
             val pt = text
             if (selection != null && pt != null) for (r in pt.lineRects(selection.start, selection.end)) {
-                drawRect(c.accent.copy(alpha = 0.32f), Offset(r.left * size.width, r.top * size.height), Size((r.right - r.left) * size.width, (r.bottom - r.top) * size.height))
+                drawRect(c.ember.copy(alpha = 0.32f), Offset(r.left * size.width, r.top * size.height), Size((r.right - r.left) * size.width, (r.bottom - r.top) * size.height))
             }
         }
         if (flash != null) LinkRipple(flash)
@@ -439,7 +439,7 @@ private fun LinkRipple(flash: LinkFlash) {
     LaunchedEffect(flash.id) { alpha.animateTo(0f, tween(380)) }
     Canvas(Modifier.fillMaxSize()) {
         val r = flash.rect
-        drawRoundRect(c.accent.copy(alpha = alpha.value), Offset(r.left * size.width, r.top * size.height), Size((r.right - r.left) * size.width, (r.bottom - r.top) * size.height), androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+        drawRoundRect(c.ember.copy(alpha = alpha.value), Offset(r.left * size.width, r.top * size.height), Size((r.right - r.left) * size.width, (r.bottom - r.top) * size.height), androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
     }
 }
 
@@ -472,8 +472,8 @@ private fun SelectionHandles(vm: ViewerViewModel, sel: TextSelection, text: Page
                 .semantics { contentDescription = if (isStart) "Selection start handle" else "Selection end handle" },
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                drawCircle(c.accent, radius = size.minDimension / 2 * 0.62f, center = Offset(size.width / 2, size.height / 2 + 2.dp.toPx()))
-                drawRect(c.accent, Offset(size.width / 2 - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height / 2))
+                drawCircle(c.ember, radius = size.minDimension / 2 * 0.62f, center = Offset(size.width / 2, size.height / 2 + 2.dp.toPx()))
+                drawRect(c.ember, Offset(size.width / 2 - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height / 2))
             }
         }
     }

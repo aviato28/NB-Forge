@@ -331,7 +331,7 @@ private fun HitRow(h: RedactHit, on: Boolean, onToggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).background(if (on) c.accent else Color.Transparent).border(1.5.dp, if (on) c.accent else c.border, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-            if (on) Icon(ForgeIcons.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+            if (on) Icon(ForgeIcons.Check, null, tint = c.onAccent, modifier = Modifier.size(16.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(buildAnnotatedString {

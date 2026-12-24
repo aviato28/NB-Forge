@@ -136,7 +136,7 @@ fun OptionChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
             .clickable(onClick = onClick).padding(horizontal = 14.dp)
             .semantics { stateDescription = if (selected) "Selected" else "Not selected" },
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = ForgeType.Label, color = if (selected) androidx.compose.ui.graphics.Color.White else c.text) }
+    ) { Text(text, style = ForgeType.Label, color = if (selected) c.onAccent else c.text) }
 }
 
 /** Static info chip (".chip.t") such as a page-range preview. */

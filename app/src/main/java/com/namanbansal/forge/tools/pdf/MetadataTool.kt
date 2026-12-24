@@ -90,6 +90,7 @@ fun MetadataScreen(host: ToolHost, vm: MetadataViewModel = viewModel()) {
     val created by vm.created.collectAsStateWithLifecycle(); val modified by vm.modified.collectAsStateWithLifecycle()
     val removeAll by vm.removeAll.collectAsStateWithLifecycle(); val loaded by vm.loaded.collectAsStateWithLifecycle()
     val datesOk = PdfMetadataEditor.isValidDate(created) && PdfMetadataEditor.isValidDate(modified)
+    val files by vm.inputs.collectAsStateWithLifecycle()
     PdfToolScreen(
         host, vm, "Choose a PDF to edit", if (removeAll) "Remove all metadata" else "Save",
         actionEnabled = loaded && (removeAll || datesOk), actionHint = if (!removeAll && !datesOk) "Fix the dates to save" else null,
@@ -106,5 +107,6 @@ fun MetadataScreen(host: ToolHost, vm: MetadataViewModel = viewModel()) {
                 InfoNote("Title, author, subject, keywords and dates are written to both the document info and the XMP packet, so every viewer shows the same values.", Modifier.padding(top = 4.dp))
             }
         } else InfoNote("The saved copy will carry no title, author, dates or XMP packet.", Modifier.padding(top = 12.dp))
+        com.namanbansal.forge.ui.toolkit.RelatedActions(host, files, listOf("Bookmarks" to "P22", "Links" to "P24", "Security" to "P29"))
     }
 }

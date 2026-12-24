@@ -1,6 +1,7 @@
 package com.namanbansal.forge.tools.pdf
 
 import android.graphics.Bitmap
+import com.namanbansal.forge.core.RemoteFonts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -74,14 +75,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.res.ResourcesCompat
-import com.namanbansal.forge.R
 import com.namanbansal.forge.core.pdf.annot.NormPt
 import com.namanbansal.forge.core.pdf.sign.SigEntry
 import com.namanbansal.forge.core.pdf.sign.SigKind
@@ -295,9 +293,6 @@ fun SignaturePadContent(kind: SigKind, onSave: (Bitmap) -> Unit, onCancel: () ->
 
 // ---- type ---------------------------------------------------------------------------------------------------------------------
 
-private data class SigFont(val name: String, val res: Int)
-private val SIG_FONTS = listOf(SigFont("Dancing Script", R.font.sig_dancing_script), SigFont("Caveat", R.font.sig_caveat), SigFont("Sacramento", R.font.sig_sacramento))
-
 /** Type your name and pick one of three handwriting-style fonts. */
 @Composable
 fun TypeSignatureContent(kind: SigKind, onSave: (Bitmap) -> Unit, onCancel: () -> Unit) {
@@ -306,6 +301,9 @@ fun TypeSignatureContent(kind: SigKind, onSave: (Bitmap) -> Unit, onCancel: () -
     var text by rememberSaveable { mutableStateOf("") }
     var fontIdx by rememberSaveable { mutableIntStateOf(0) }
     var colorIdx by rememberSaveable { mutableIntStateOf(0) }
+    // Handwriting fonts are downloaded once; the system cursive face stands in until they arrive.
+    var fontsArrived by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { if (RemoteFonts.ensure(context)) fontsArrived++ }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).navigationBarsPadding().imePadding().semantics { contentDescription = "Type signature" }) {
         Text(if (kind == SigKind.INITIALS) "Type your initials" else "Type your name", style = ForgeType.Title, color = c.text, modifier = Modifier.padding(bottom = 10.dp))
         Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).background(c.surface2).border(1.5.dp, c.accent, RoundedCornerShape(14.dp)).padding(12.dp)) {
@@ -317,15 +315,16 @@ fun TypeSignatureContent(kind: SigKind, onSave: (Bitmap) -> Unit, onCancel: () -
             )
         }
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SIG_FONTS.forEachIndexed { i, f ->
+            RemoteFonts.Font.entries.forEachIndexed { i, f ->
                 val on = i == fontIdx
+                val family = remember(f, fontsArrived) { FontFamily(RemoteFonts.typeface(context, f)) }
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).border(if (on) 2.dp else 1.dp, if (on) c.accent else c.border, RoundedCornerShape(12.dp))
-                        .clickable(role = Role.RadioButton) { fontIdx = i }.padding(horizontal = 14.dp).semantics { contentDescription = "${f.name} style"; selected = on },
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).border(if (on) 2.dp else 1.dp, if (on) c.ember else c.border, RoundedCornerShape(12.dp))
+                        .clickable(role = Role.RadioButton) { fontIdx = i }.padding(horizontal = 14.dp).semantics { contentDescription = "${f.label} style"; selected = on },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(text.ifBlank { "Your name" }, fontFamily = FontFamily(Font(f.res)), fontSize = 30.sp, color = if (text.isBlank()) Color(0x55000000) else Color(SIGNATURE_COLORS[colorIdx]), maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(f.name, style = ForgeType.Tiny, color = Color(0xFF6B6B73))
+                    Text(text.ifBlank { "Your name" }, fontFamily = family, fontSize = 30.sp, color = if (text.isBlank()) Color(0x55000000) else Color(SIGNATURE_COLORS[colorIdx]), maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(f.label, style = ForgeType.Tiny, color = Color(0xFF6B6B73))
                 }
             }
         }
@@ -339,7 +338,7 @@ fun TypeSignatureContent(kind: SigKind, onSave: (Bitmap) -> Unit, onCancel: () -
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onCancel) { Text("Cancel", color = c.text2) }
             TextButton(onClick = {
-                val tf = runCatching { ResourcesCompat.getFont(context, SIG_FONTS[fontIdx].res) }.getOrNull()
+                val tf = RemoteFonts.typeface(context, RemoteFonts.Font.entries[fontIdx])
                 SignatureImage.renderTyped(text, tf, SIGNATURE_COLORS[colorIdx])?.let(onSave)
             }, enabled = text.isNotBlank()) { Text("Save", color = if (text.isNotBlank()) c.accent else c.text2.copy(alpha = 0.5f)) }
         }

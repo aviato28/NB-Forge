@@ -124,6 +124,8 @@ private val TEXT_COLOURS = listOf(0xFFFFFF, 0x000000, 0xFFD60A, 0xFF6A1A, 0xE548
 
 @Composable
 fun MemeScreen(host: ToolHost, vm: MemeViewModel = viewModel()) {
+    val fontContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.namanbansal.forge.core.RemoteFonts.ensure(fontContext, listOf(com.namanbansal.forge.core.RemoteFonts.Font.CAVEAT)) }
     val info by vm.info.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val boxesJson by vm.boxes.collectAsStateWithLifecycle()

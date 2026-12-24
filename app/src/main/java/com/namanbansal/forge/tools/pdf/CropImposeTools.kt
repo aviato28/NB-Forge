@@ -154,7 +154,7 @@ private enum class Grab { NONE, MOVE, L, R, T, B, TL, TR, BL, BR }
 @Composable
 fun CropCanvas(bitmap: Bitmap, box: List<Int>, onChange: (Int, Int, Int, Int) -> Unit, modifier: Modifier = Modifier, dim: Boolean = true) {
     val c = ForgeTheme.colors
-    val accent = c.accent
+    val accent = c.ember
     val current = rememberUpdatedState(box)
     val change = rememberUpdatedState(onChange)
     val slop = with(LocalDensity.current) { 36.dp.toPx() }

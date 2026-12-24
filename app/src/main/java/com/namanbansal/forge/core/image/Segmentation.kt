@@ -3,8 +3,6 @@ package com.namanbansal.forge.core.image
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.segmentation.Segmentation
-import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import com.namanbansal.forge.core.ToolException
@@ -20,21 +18,14 @@ interface SubjectSegmenter {
     suspend fun segment(bmp: Bitmap): ByteArray
 }
 
-/** ML Kit Subject Segmentation (beta, delivered by Google Play services) first, ML Kit Selfie Segmentation (bundled) as the fallback. */
+/**
+ * ML Kit Subject Segmentation (beta), delivered by Google Play services. The old bundled selfie model was dropped to keep
+ * the APK small; while Play services is still downloading the model (or on a phone without it) the user is told so.
+ */
 class MlKitSegmenter : SubjectSegmenter {
-    override var engine: String = "Subject model"
-        private set
+    override val engine: String = "Subject model"
 
     override suspend fun segment(bmp: Bitmap): ByteArray {
-        val subject = runCatching { subjectMask(bmp) }
-        if (subject.isSuccess) { engine = "Subject model"; return subject.getOrThrow() }
-        if (subject.exceptionOrNull() is kotlinx.coroutines.CancellationException) throw subject.exceptionOrNull()!!
-        val selfie = runCatching { selfieMask(bmp) }
-        if (selfie.isSuccess) { engine = "People model (offline fallback)"; return selfie.getOrThrow() }
-        throw ToolException("Couldn't find a subject in this picture. Try another picture.")
-    }
-
-    private suspend fun subjectMask(bmp: Bitmap): ByteArray {
         val seg = SubjectSegmentation.getClient(SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build())
         try {
             val buf: FloatBuffer = suspendCancellableCoroutine { cont ->
@@ -42,20 +33,14 @@ class MlKitSegmenter : SubjectSegmenter {
                     .addOnSuccessListener { cont.resume(it.foregroundConfidenceMask ?: FloatBuffer.allocate(0)) }
                     .addOnFailureListener { cont.resumeWithException(it) }
             }
-            if (buf.capacity() < bmp.width * bmp.height) throw ToolException("No subject mask")
+            if (buf.capacity() < bmp.width * bmp.height) throw ToolException("Couldn't find a subject in this picture. Try another picture.")
             return MaskOps.fromConfidence(buf, bmp.width, bmp.height)
-        } finally { seg.close() }
-    }
-
-    private suspend fun selfieMask(bmp: Bitmap): ByteArray {
-        val seg = Segmentation.getClient(SelfieSegmenterOptions.Builder().setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE).build())
-        try {
-            val m = suspendCancellableCoroutine { cont ->
-                seg.process(InputImage.fromBitmap(bmp, 0)).addOnSuccessListener { cont.resume(it) }.addOnFailureListener { cont.resumeWithException(it) }
-            }
-            val fb = m.buffer.asFloatBuffer()
-            val raw = FloatArray(m.width * m.height).also { fb.get(it) }
-            return MaskOps.fromConfidence(FloatBuffer.wrap(raw), m.width, m.height).let { if (m.width == bmp.width && m.height == bmp.height) it else MaskOps.resize(it, m.width, m.height, bmp.width, bmp.height) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: ToolException) {
+            throw e
+        } catch (e: Exception) {
+            throw ToolException("The cut-out model isn't ready. Google Play services downloads it once: connect to the internet, wait a minute and try again.")
         } finally { seg.close() }
     }
 }

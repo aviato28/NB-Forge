@@ -126,6 +126,7 @@ fun StripScreen(host: ToolHost, vm: StripViewModel = viewModel()) {
                 if (mode == StripMode.ALL) "The picture itself is not re-encoded, so its quality is exactly the same. Only the hidden data is removed (the rotation is kept so it stays upright)."
                 else "Removes GPS data and keeps camera and date details. For PNG and WebP, all embedded EXIF data is removed because it can't be edited safely.",
             )
+            com.namanbansal.forge.ui.toolkit.RelatedActions(host, inputs.take(1), listOf("Pick colours" to "I6", "Base64" to "I11"))
         }
     }
 }

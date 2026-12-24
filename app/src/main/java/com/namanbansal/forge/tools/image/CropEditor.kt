@@ -32,7 +32,7 @@ import kotlin.math.min
 /** Picture with draggable crop handles (free or aspect-locked). [rect] and the callback are in [bitmap] pixels. */
 @Composable
 fun CropEditor(bitmap: Bitmap, rect: FRect, ratio: Float?, onRect: (FRect) -> Unit, modifier: Modifier = Modifier) {
-    val accent = ForgeTheme.colors.accent
+    val accent = ForgeTheme.colors.ember
     val img = remember(bitmap) { bitmap.asImageBitmap() }
     val bw = bitmap.width.toFloat()
     val bh = bitmap.height.toFloat()

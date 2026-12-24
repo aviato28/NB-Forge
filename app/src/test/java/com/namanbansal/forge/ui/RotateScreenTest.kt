@@ -159,7 +159,8 @@ class RotateScreenTest {
         val result = vm.result.value!!
         assertEquals("e2e_rotated.pdf", result.output.displayName)
         assertEquals("2 pages rotated", result.detail)
-        compose.onNodeWithText("Rotated successfully").assertExists()
+        compose.onNodeWithText("2 pages").assertExists()
+        compose.onNodeWithText("Rotated successfully", substring = true).assertExists()
         compose.onNodeWithText("Share").assertExists()
         // The produced file really has the rotation, and Recent got an entry.
         val saved = provider.rows.values.single().file
@@ -226,13 +227,15 @@ class RotateScreenTest {
         compose.onNodeWithText("Try again").performClick()
         assertTrue(retried)
         state = 3; compose.waitForIdle()
-        compose.onNodeWithText("Compressed successfully").assertExists()
-        compose.onNodeWithText("${com.namanbansal.forge.core.formatBytes(4_200_000)} → ${com.namanbansal.forge.core.formatBytes(680_000)}").assertExists()
+        compose.onNodeWithText(com.namanbansal.forge.core.formatBytes(680_000)).assertExists()
+        compose.onNodeWithText("was ${com.namanbansal.forge.core.formatBytes(4_200_000)} · 83% smaller").assertExists()
         compose.onNodeWithText("invoice_compressed.pdf").assertExists()
         compose.onNodeWithText("Share").assertExists()
-        compose.onNodeWithText("Open with").assertExists()
-        compose.onNodeWithText("Open in viewer").assertExists()
+        compose.onNodeWithText("Open").assertExists()
         compose.onNodeWithText("Save as").assertExists()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Open with…").assertExists()
+        compose.onNodeWithText("Edit again").assertExists()
         state = 4; compose.waitForIdle()
         compose.onNodeWithText("That password is wrong. Try again.").assertExists()
     }
