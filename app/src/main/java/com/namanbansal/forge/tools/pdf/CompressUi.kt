@@ -93,7 +93,7 @@ fun CompressScreen(host: ToolHost, vm: CompressViewModel = viewModel()) {
     val flatten by vm.flatten.collectAsStateWithLifecycle()
     val sanitise by vm.sanitise.collectAsStateWithLifecycle()
     // Before the files arrive (the view model opens them one frame later), so the entry's option is preselected.
-    remember(vm, host.entry) { vm.enter(host.entry) }
+    remember(vm, host.entry) { host.entry.also(vm::enter) }
     val c = compare
     if (phase == ToolPhase.Result && c != null) {
         CompareScreen(c, onBack = { vm.keep() }, onKeep = vm::keep, onStronger = { vm.rerun(1) }, onSharper = { vm.rerun(-1) })
